@@ -231,12 +231,12 @@ private:
                 analisar_composto(no, true);
                 break;
             case TipoComando::Se:
-                analisar_expressao(no->filho[0]);
+                verificar_condicao(no->filho[0], "if");
                 analisar_comando(no->filho[1]);
                 if (no->filho[2] != nullptr) analisar_comando(no->filho[2]);
                 break;
             case TipoComando::Enquanto:
-                analisar_expressao(no->filho[0]);
+                verificar_condicao(no->filho[0], "while");
                 analisar_comando(no->filho[1]);
                 break;
             case TipoComando::Retorno:
@@ -245,36 +245,138 @@ private:
         }
     }
 
+    // A condição do if e do while precisa ser int: o C- não tem tipo booleano,
+    // e o teste é "diferente de zero".
+    void verificar_condicao(NoArvore* condicao, const std::string& comando) {
+        const TipoDado tipo = analisar_expressao(condicao);
+        exigir_inteiro(tipo, condicao, std::format("a condição do {}", comando));
+    }
+
     // ---- Expressões ----
 
-    void analisar_expressao(NoArvore* no) {
+    // Calcula o tipo da expressão, anota em no->tipo e devolve esse tipo.
+    // Os filhos são analisados antes do pai: o tipo "sobe" das folhas
+    // (constantes e variáveis) até a raiz da expressão.
+    TipoDado analisar_expressao(NoArvore* no) {
+        TipoDado tipo = TipoDado::Erro;
         switch (no->expressao) {
-            case TipoExpressao::Constante:
-                break;
-            case TipoExpressao::Variavel:
-                resolver_nome(no);
-                break;
-            case TipoExpressao::VetorIndexado:
-                resolver_nome(no);
-                analisar_expressao(no->filho[0]);
-                break;
-            case TipoExpressao::Chamada:
-                resolver_nome(no);
-                for (NoArvore* argumento = no->filho[0]; argumento != nullptr; argumento = argumento->irmao) {
-                    analisar_expressao(argumento);
-                }
-                break;
-            case TipoExpressao::Operacao:
-            case TipoExpressao::Atribuicao:
-                analisar_expressao(no->filho[0]);
-                analisar_expressao(no->filho[1]);
-                break;
+            case TipoExpressao::Constante:     tipo = TipoDado::Inteiro; break;
+            case TipoExpressao::Variavel:      tipo = tipo_da_variavel(no); break;
+            case TipoExpressao::VetorIndexado: tipo = tipo_do_vetor_indexado(no); break;
+            case TipoExpressao::Chamada:       tipo = tipo_da_chamada(no); break;
+            case TipoExpressao::Operacao:      tipo = tipo_da_operacao(no); break;
+            case TipoExpressao::Atribuicao:    tipo = tipo_da_atribuicao(no); break;
         }
+        no->tipo = tipo;
+        return tipo;
+    }
+
+    // Nome sozinho: "x" (int) ou "a" (o vetor inteiro, que só pode ser
+    // passado como argumento para um parâmetro int[]).
+    TipoDado tipo_da_variavel(NoArvore* no) {
+        Simbolo* simbolo = resolver_nome(no);
+        if (simbolo == nullptr) return TipoDado::Erro;
+
+        if (simbolo->categoria == CategoriaSimbolo::Funcao) {
+            erro_semantico(no->linha, std::format(
+                "'{}' é uma função e só pode ser usada numa chamada, como {}(...)", no->nome, no->nome));
+            return TipoDado::Erro;
+        }
+        return simbolo->tipo;  // int, int[] ou Erro (variável declarada como void)
+    }
+
+    // "a[i]": a precisa ser um vetor, e o índice i precisa ser int.
+    TipoDado tipo_do_vetor_indexado(NoArvore* no) {
+        Simbolo* simbolo = resolver_nome(no);
+        const TipoDado tipo_do_indice = analisar_expressao(no->filho[0]);
+        if (simbolo == nullptr) return TipoDado::Erro;
+
+        if (simbolo->categoria == CategoriaSimbolo::Funcao) {
+            erro_semantico(no->linha, std::format("'{}' é uma função e não pode ser indexada", no->nome));
+            return TipoDado::Erro;
+        }
+        if (simbolo->tipo == TipoDado::Erro) return TipoDado::Erro;  // erro já avisado na declaração
+        if (simbolo->tipo != TipoDado::VetorInteiro) {
+            erro_semantico(no->linha, std::format(
+                "'{}' não é um vetor e não pode ser indexado (foi declarado como {} na linha {})",
+                no->nome, nome_do_tipo(simbolo->tipo), simbolo->linha_da_declaracao));
+            return TipoDado::Erro;
+        }
+
+        exigir_inteiro(tipo_do_indice, no->filho[0], std::format("o índice do vetor '{}'", no->nome));
+        // Um elemento do vetor é sempre int, mesmo se o índice teve erro
+        // (o erro do índice já foi avisado e não deve se espalhar).
+        return TipoDado::Inteiro;
+    }
+
+    TipoDado tipo_da_chamada(NoArvore* no) {
+        Simbolo* simbolo = resolver_nome(no);
+        for (NoArvore* argumento = no->filho[0]; argumento != nullptr; argumento = argumento->irmao) {
+            analisar_expressao(argumento);
+        }
+
+        if (simbolo == nullptr || simbolo->categoria != CategoriaSimbolo::Funcao) {
+            return TipoDado::Erro;
+        }
+        return simbolo->tipo;  // o tipo da chamada é o tipo de retorno: int ou void
+    }
+
+    // + - * / < <= > >= == != : os dois operandos precisam ser int.
+    TipoDado tipo_da_operacao(NoArvore* no) {
+        const TipoDado esquerdo = analisar_expressao(no->filho[0]);
+        const TipoDado direito = analisar_expressao(no->filho[1]);
+        const std::string operador = texto_do_operador(no->operador);
+
+        exigir_inteiro(esquerdo, no->filho[0], std::format("o operando esquerdo de '{}'", operador));
+        exigir_inteiro(direito, no->filho[1], std::format("o operando direito de '{}'", operador));
+
+        // O resultado é sempre int, inclusive nas comparações (0 ou 1), porque
+        // o C- não tem tipo booleano. Mesmo com operando errado o resultado
+        // continua int, para o erro não se repetir nas operações de fora.
+        return TipoDado::Inteiro;
+    }
+
+    // "v = e": v precisa ser um int (variável ou elemento de vetor) e e
+    // precisa ser int. A atribuição também é uma expressão, de tipo int
+    // (por isso "a = b = 3" é válido).
+    TipoDado tipo_da_atribuicao(NoArvore* no) {
+        NoArvore* destino = no->filho[0];
+        const TipoDado tipo_do_destino = analisar_expressao(destino);
+        const TipoDado tipo_do_valor = analisar_expressao(no->filho[1]);
+
+        if (tipo_do_destino == TipoDado::VetorInteiro) {
+            erro_semantico(no->linha, std::format(
+                "não é possível atribuir ao vetor '{}' inteiro; atribua a um elemento, como {}[i] = ...",
+                destino->nome, destino->nome));
+        }
+        exigir_inteiro(tipo_do_valor, no->filho[1], std::format("o valor atribuído a '{}'", destino->nome));
+        return TipoDado::Inteiro;
+    }
+
+    // Confere se o tipo encontrado é int. O tipo Erro é aceito em silêncio:
+    // ele indica que o problema daquela expressão já foi avisado antes.
+    void exigir_inteiro(TipoDado tipo, const NoArvore* expressao, const std::string& o_que) {
+        if (tipo == TipoDado::Inteiro || tipo == TipoDado::Erro) return;
+        erro_semantico(expressao->linha, std::format(
+            "{} deve ser int, mas é {}", o_que, descrever_tipo_encontrado(expressao, tipo)));
+    }
+
+    // Explica o tipo errado com uma dica, nos dois casos mais comuns.
+    static std::string descrever_tipo_encontrado(const NoArvore* expressao, TipoDado tipo) {
+        if (tipo == TipoDado::Void && expressao->expressao == TipoExpressao::Chamada) {
+            return std::format("void (a função '{}' não devolve valor)", expressao->nome);
+        }
+        if (tipo == TipoDado::VetorInteiro && expressao->expressao == TipoExpressao::Variavel) {
+            return std::format("int[] ('{}' é um vetor; use um elemento, como {}[i])",
+                               expressao->nome, expressao->nome);
+        }
+        return nome_do_tipo(tipo);
     }
 
     // Procura o nome usado no nó (do escopo atual para fora) e anota o nó com
-    // o símbolo encontrado. Se não achar, avisa uma vez por função.
-    void resolver_nome(NoArvore* no) {
+    // o símbolo encontrado. Se não achar, avisa uma vez por função e devolve
+    // nullptr; quem chama trata o tipo como Erro.
+    Simbolo* resolver_nome(NoArvore* no) {
         Simbolo* simbolo = tabela.buscar(no->nome);
         if (simbolo == nullptr) {
             if (nao_declarados_avisados.insert(no->nome).second) {
@@ -286,7 +388,7 @@ private:
                     erro_semantico(no->linha, std::format("a variável '{}' não foi declarada", no->nome));
                 }
             }
-            return;
+            return nullptr;
         }
 
         no->simbolo = simbolo;
@@ -294,6 +396,7 @@ private:
         if (simbolo->linhas_de_uso.empty() || simbolo->linhas_de_uso.back() != no->linha) {
             simbolo->linhas_de_uso.push_back(no->linha);
         }
+        return simbolo;
     }
 };
 
