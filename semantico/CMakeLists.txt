@@ -5,7 +5,8 @@
 add_library(semantico_lib STATIC
         arvore.cpp
         erros.cpp
-        tabela_simbolos.cpp)
+        tabela_simbolos.cpp
+        analisador_semantico.cpp)
 
 target_include_directories(semantico_lib PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 
