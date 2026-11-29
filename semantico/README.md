@@ -2,6 +2,8 @@
 
 Parte 3 do trabalho (compilador simplificado para o C- do apêndice A do Louden). Esta pasta tem o **analisador semântico** e o **módulo de tratamento de erros**. A geração de código MIPS é a próxima etapa e vai usar a árvore anotada e a tabela de símbolos produzidas aqui.
 
+**Sumário:** [Decisões](#decisões-tomadas) · [Onde o semântico entra](#onde-o-semântico-entra) · [Arquivos](#organização-dos-arquivos) · [Contrato da árvore](#contrato-da-árvore-sintática) · [Tabela de símbolos](#tabela-de-símbolos) · [Uma passada ou duas?](#uma-passada-ou-duas) · [O que é verificado](#o-que-é-verificado) · [Módulo de erros](#módulo-de-tratamento-de-erros) · [Como executar](#como-executar) · [Testes](#testes) · [Uso de IA](#uso-de-ia)
+
 ## Enunciado (parte semântica)
 
 > Na análise semântica, vocês devem escolher quais itens vocês farão o tratamento. Eu espero que sejam feitos, pelo menos, a análise da declaração de variáveis e o controle de tipos. [...] O compilador também deve ter um módulo de tratamento de erros. A interface do erro com usuário também será avaliada.
@@ -18,6 +20,30 @@ Parte 3 do trabalho (compilador simplificado para o C- do apêndice A do Louden)
 | Erros | Não para no primeiro erro: mostra todos, com a linha e o trecho do código, e um resumo no fim. Com erro, não segue para a geração de código. |
 | Itens tratados | Os obrigatórios (declaração de variáveis e controle de tipos) e os extras: escopos, funções pré-definidas, argumentos das chamadas, chamar o que não é função, `return` coerente, função `void` em expressão e `void main(void)` no fim. |
 | Testes | Como o parser ainda não devolve a árvore, as árvores dos programas de teste são montadas à mão ([`montar_arvore.h`](montar_arvore.h)). Os mesmos programas estão em `testes/*.cm`, para serem usados quando o parser estiver pronto. |
+
+---
+
+## Onde o semântico entra
+
+```
+programa .cm
+   │
+   ▼
+léxico (lexer.l) ──► sintático (sintatico.y) ──► raiz da árvore (arvore.h)
+                                                     │
+                                                     ▼
+                                        semântico (analisador_semantico.cpp)
+                                          ├─ monta a tabela de símbolos
+                                          ├─ anota cada nó com tipo e símbolo
+                                          └─ reporta os erros (erros.h)
+                                                     │
+                                       teve erro? ── sim ──► para e mostra o resumo
+                                                     │ não
+                                                     ▼
+                                     geração de código MIPS (próxima etapa)
+```
+
+O semântico só recebe a raiz da árvore: ele não lê o arquivo `.cm` nem conhece o Flex e o Bison. Por isso pôde ser feito e testado antes do parser ficar pronto, com árvores montadas à mão.
 
 ---
 
@@ -214,8 +240,6 @@ Exemplos disponíveis: `gcd` e `ordenacao` (os dois programas do apêndice A, se
 
 - **`testes_semantico`**: roda os 14 casos de teste (`--mensagens` mostra as mensagens de cada um).
 
-Os casos de teste (`testes.cpp` e os programas em `testes/`) foram gerados com IA (veja a seção "Disclamer de Uso de IA" do [README principal](../README.md)).
-
 Sobre o `common_files/input.txt`: a linha `return(v, u-u/v*v);` é **erro sintático** (no livro é `return gcd(v, u-u/v*v);`), então ele nunca chegaria ao semântico. No exemplo `gcd_sem_declaracoes` essa linha foi corrigida, e sobram os erros semânticos: `x` e `y` são usados no `main` sem serem declarados.
 
 ### Exemplo: `semantico --tabela --arvore gcd`
@@ -268,6 +292,45 @@ O programa está correto e pode seguir para a geração de código.
 ```
 
 Depois de `->` está o tipo calculado; entre colchetes, a etiqueta: o escopo em que o nome foi declarado e a posição de memória.
+
+### Exemplo com erros: `semantico gcd_sem_declaracoes`
+
+```
+== Análise semântica ==
+
+[Semântico] linha 11: a variável 'x' não foi declarada
+    11 |     x = input(); y = input();
+[Semântico] linha 11: a variável 'y' não foi declarada
+    11 |     x = input(); y = input();
+
+== Resultado ==
+
+2 erros encontrados (Semântico: 2).
+Como houve erros, o código MIPS não será gerado.
+```
+
+`x` e `y` também aparecem na linha 12, mas o aviso de nome não declarado sai uma vez só por função (veja [Evitando erros em cascata](#evitando-erros-em-cascata)). O exemplo `com_erros` mostra 12 erros diferentes de uma vez.
+
+---
+
+## Testes
+
+O `testes_semantico` roda 14 casos. Cada caso junta:
+
+- um programa C- em `testes/validos/` (deve passar sem erro) ou `testes/erros/` (deve gerar erros);
+- a árvore que o parser geraria para esse programa, montada à mão com [`montar_arvore.h`](montar_arvore.h);
+- os erros esperados, na ordem: a linha e um trecho da mensagem;
+- em alguns casos, conferências na árvore anotada: o escopo de cada uso e a posição de memória de cada variável.
+
+O caso passa se os erros encontrados forem exatamente os esperados e as conferências baterem. Com `--mensagens`, as mensagens de cada caso aparecem na tela.
+
+Para adicionar um caso: crie o `.cm` na pasta certa, monte a árvore dele em `testes.cpp` (seguindo os casos que já existem) e liste os erros esperados. Quando o parser estiver pronto, a árvore montada à mão pode ser trocada pela que ele gera para o mesmo `.cm`.
+
+---
+
+## Uso de IA
+
+Esta documentação e os casos de teste (`testes.cpp` e os programas em `testes/`) foram gerados com IA e **revisados pelos integrantes do grupo**. Como nas outras entregas, toda a documentação foi feita assim. Os detalhes estão na seção "Disclamer de Uso de IA" do [README principal](../README.md).
 
 ---
 

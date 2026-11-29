@@ -416,6 +416,10 @@ Essa funcionalidade foi feita com IA (veja a seção "Disclamer de Uso de IA" do
 
 Para remover essa funcionalidade: apague `exportar_dot.h` e `exportar_dot.cpp`, tire `exportar_dot.cpp` do `CMakeLists.txt` desta pasta e, no `main.cpp`, remova o `#include "exportar_dot.h"`, o tratamento da opção `--dot` e o bloco `if (!arquivoDot.empty())` em `processarExpressao`.
 
+## Uso de IA
+
+Esta documentação foi gerada com IA e **revisada pelos integrantes do grupo**, assim como a de todas as entregas. A exportação em DOT também foi feita com IA. Os detalhes estão na seção "Disclamer de Uso de IA" do [README principal](../README.md).
+
 ## Referências
 
 - LOUDEN, Kenneth C. *Compiler Construction: Principles and Practice*. Capítulo 4: análise sintática descendente, LL(1), remoção de recursão à esquerda e fatoração à esquerda, conjuntos FIRST e FOLLOW, construção da tabela LL(1) e tratamento de erros.
