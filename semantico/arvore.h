@@ -116,7 +116,8 @@ NoArvore* adicionar_irmao(NoArvore* lista, NoArvore* novo);
 void liberar_arvore(NoArvore* raiz);
 
 // Imprime a árvore no terminal, um nó por linha, usando ├── e └──.
-// Se o semântico já anotou os tipos, eles aparecem depois de "->".
+// Se o semântico já anotou os tipos, eles aparecem depois de "->", e o
+// símbolo de cada nome aparece entre colchetes (escopo e posição de memória).
 void imprimir_arvore(const NoArvore* raiz, std::ostream& saida);
 
 // Nomes usados nas mensagens e na impressão.

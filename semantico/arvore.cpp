@@ -2,6 +2,8 @@
 
 #include <vector>
 
+#include "tabela_simbolos.h"
+
 NoArvore* novo_no_declaracao(TipoDeclaracao tipo, int linha) {
     NoArvore* no = new NoArvore();
     no->tipo_no = TipoNo::Declaracao;
@@ -114,6 +116,22 @@ std::string texto_da_expressao(const NoArvore& no) {
     return "Expressão ?";
 }
 
+// Etiqueta colocada pelo semântico: em que escopo o nome foi declarado e
+// onde ele fica na memória. Mostra que cada uso já aponta para a sua
+// declaração (ex.: o x de minloc é o local, e não o vetor global).
+std::string texto_da_etiqueta(const Simbolo& simbolo) {
+    if (simbolo.pre_definida) return "função pré-definida";
+
+    std::string texto = "escopo " + simbolo.nome_do_escopo;
+    switch (simbolo.armazenamento) {
+        case Armazenamento::Global:    texto += ", global +"; break;
+        case Armazenamento::Parametro: texto += ", parâmetro +"; break;
+        case Armazenamento::Local:     texto += ", local +"; break;
+        case Armazenamento::Nenhum:    return texto;  // funções não têm deslocamento
+    }
+    return texto + std::to_string(simbolo.deslocamento);
+}
+
 std::string texto_do_no(const NoArvore& no) {
     std::string texto;
     switch (no.tipo_no) {
@@ -126,6 +144,9 @@ std::string texto_do_no(const NoArvore& no) {
     // Anotação do semântico: só aparece depois que o tipo foi calculado.
     if (no.tipo != TipoDado::Indefinido) {
         texto += "  -> " + nome_do_tipo(no.tipo);
+    }
+    if (no.simbolo != nullptr) {
+        texto += "  [" + texto_da_etiqueta(*no.simbolo) + "]";
     }
     return texto;
 }
