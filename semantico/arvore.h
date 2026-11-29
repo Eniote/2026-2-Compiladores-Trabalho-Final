@@ -4,43 +4,26 @@
 #include <ostream>
 #include <string>
 
-// Contrato da árvore sintática do C-.
+// Contrato da árvore sintática do C-: o parser monta neste formato e entrega a raiz ao semântico.
+// Como o TreeNode do TINY: até 3 filhos, e as listas são encadeadas pelo campo irmao.
 //
-// O parser (sintatico.y) monta a árvore exatamente neste formato e entrega a
-// raiz para o analisador semântico. A organização segue o TreeNode do
-// compilador TINY (Louden, globals.h): cada nó tem até 3 filhos e um ponteiro
-// para o próximo irmão. Listas (declarações, parâmetros, comandos, argumentos)
-// são encadeadas pelo campo irmao, e não por filhos.
+//   Declaração  Variavel        int x;        nome, tipo_declarado
+//               Vetor           int a[10];    nome, tipo_declarado, valor = 10
+//               Funcao          int f(...){}  nome, tipo_declarado, filho[0] = parâmetros (nullptr se void), filho[1] = corpo
+//               Parametro       int x         nome, tipo_declarado
+//               ParametroVetor  int a[]       nome, tipo_declarado
+//   Comando     Composto        { ... }       filho[0] = declarações locais, filho[1] = comandos
+//               Se              if/else       filho[0] = condição, filho[1] = então, filho[2] = senão ou nullptr
+//               Enquanto        while         filho[0] = condição, filho[1] = corpo
+//               Retorno         return e;     filho[0] = e ou nullptr
+//   Expressão   Atribuicao      v = e         filho[0] = v, filho[1] = e
+//               Operacao        e1 op e2      operador, filho[0] = e1, filho[1] = e2
+//               Constante       5             valor
+//               Variavel        x             nome
+//               VetorIndexado   a[e]          nome, filho[0] = índice
+//               Chamada         f(args)       nome, filho[0] = argumentos
 //
-// Formato de cada tipo de nó (o que o parser deve preencher):
-//
-//   Declarações (tipo_no = Declaracao)
-//     Variavel        int x;          nome, tipo_declarado
-//     Vetor           int a[10];      nome, tipo_declarado, valor = tamanho (10)
-//     Funcao          int f(...){}    nome, tipo_declarado (tipo de retorno),
-//                                     filho[0] = lista de parâmetros (nullptr para "void"),
-//                                     filho[1] = corpo (comando Composto)
-//     Parametro       int x           nome, tipo_declarado
-//     ParametroVetor  int a[]         nome, tipo_declarado
-//
-//   Comandos (tipo_no = Comando)
-//     Composto        { ... }         filho[0] = lista de declarações locais (ou nullptr),
-//                                     filho[1] = lista de comandos (ou nullptr)
-//     Se              if (c) s1 else s2   filho[0] = c, filho[1] = s1, filho[2] = s2 (ou nullptr)
-//     Enquanto        while (c) s     filho[0] = c, filho[1] = s
-//     Retorno         return e;       filho[0] = e (nullptr em "return;")
-//
-//   Expressões (tipo_no = Expressao)
-//     Atribuicao      v = e           filho[0] = v (Variavel ou VetorIndexado), filho[1] = e
-//     Operacao        e1 op e2        operador, filho[0] = e1, filho[1] = e2
-//     Constante       5               valor
-//     Variavel        x               nome
-//     VetorIndexado   a[e]            nome, filho[0] = e (o índice)
-//     Chamada         f(e1, e2)       nome, filho[0] = lista de argumentos (ou nullptr)
-//
-//   O comando de expressão "e;" vira o próprio nó da expressão e, dentro da
-//   lista de comandos. O comando vazio ";" não gera nó (nullptr).
-//   O campo linha deve ser preenchido em todos os nós: as mensagens de erro usam ele.
+// "e;" vira o próprio nó da expressão; ";" não gera nó. Todo nó precisa da linha.
 
 enum class TipoNo { Declaracao, Comando, Expressao };
 
@@ -56,19 +39,16 @@ enum class Operador {
     Menor, MenorIgual, Maior, MaiorIgual, Igual, Diferente
 };
 
-// Tipos de dado. O C- só tem int e void, mas o semântico precisa distinguir
-// também o vetor (int a[10] ou o parâmetro int a[]) do int simples.
+// O C- só tem int e void; VetorInteiro separa o vetor do int simples.
 enum class TipoDado {
     Indefinido,    // ainda não foi anotado pelo semântico
     Void,
     Inteiro,
     VetorInteiro,
-    Erro           // tipo interno: marca uma expressão que já teve erro reportado,
-                   // para não reclamar de novo dela (evita erros em cascata)
+    Erro           // expressão com erro já avisado: aceita em silêncio, evita cascata
 };
 
-// Entrada da tabela de símbolos (definida em tabela_simbolos.h).
-// Aqui basta saber que ela existe, pois o nó só guarda um ponteiro.
+// Definida em tabela_simbolos.h; o nó só guarda um ponteiro.
 struct Simbolo;
 
 constexpr int MAX_FILHOS = 3;
@@ -92,32 +72,24 @@ struct NoArvore {
     NoArvore* irmao = nullptr;
 
     // ---- Preenchido pelo analisador semântico ----
-    // Em expressões: o tipo calculado (int, int[], void ou erro).
+    // Em expressões: o tipo calculado.
     TipoDado tipo = TipoDado::Indefinido;
-    // Em declarações e em usos de nomes (Variavel, VetorIndexado, Chamada):
-    // a entrada da tabela de símbolos. A geração de código usa esse ponteiro
-    // para saber o escopo e a posição de memória sem buscar o nome de novo.
+    // Em declarações e usos de nomes: o símbolo (escopo e memória), usado pela geração de código.
     Simbolo* simbolo = nullptr;
 };
 
-// Criação de nós (usadas nas ações do parser). Os campos não citados
-// ficam com os valores padrão acima.
+// Criação de nós nas ações do parser; os outros campos ficam com o valor padrão.
 NoArvore* novo_no_declaracao(TipoDeclaracao tipo, int linha);
 NoArvore* novo_no_comando(TipoComando tipo, int linha);
 NoArvore* novo_no_expressao(TipoExpressao tipo, int linha);
 
-// Coloca "novo" no fim da lista de irmãos que começa em "lista" e devolve o
-// início da lista. Aceita lista vazia (nullptr) e novo vazio (comando ";").
-// Exemplo de uso no parser:
-//   declaration_list : declaration_list declaration { $$ = adicionar_irmao($1, $2); }
+// Põe novo no fim da lista e devolve o início; aceita nullptr nos dois (ex.: o comando ";").
 NoArvore* adicionar_irmao(NoArvore* lista, NoArvore* novo);
 
 // Libera a árvore inteira (filhos e irmãos).
 void liberar_arvore(NoArvore* raiz);
 
-// Imprime a árvore no terminal, um nó por linha, usando ├── e └──.
-// Se o semântico já anotou os tipos, eles aparecem depois de "->", e o
-// símbolo de cada nome aparece entre colchetes (escopo e posição de memória).
+// Um nó por linha; depois do semântico mostra o tipo (->) e o símbolo [escopo, memória].
 void imprimir_arvore(const NoArvore* raiz, std::ostream& saida);
 
 // Nomes usados nas mensagens e na impressão.

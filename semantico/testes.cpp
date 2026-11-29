@@ -1,19 +1,6 @@
-// Testes do analisador semântico.
-//
-// Cada caso tem:
-//   - um programa C- em semantico/testes (validos/ ou erros/);
-//   - a árvore que o parser geraria para ele, montada à mão (montar_arvore.h);
-//   - os erros esperados, na ordem em que o semântico deve encontrá-los
-//     (linha + um trecho da mensagem);
-//   - opcionalmente, conferências na árvore anotada e na tabela
-//     (escopo de cada uso, posições de memória).
-//
-// Quando o parser estiver pronto, a árvore montada à mão de cada caso pode ser
-// trocada pela que ele devolve para o mesmo arquivo .cm.
-//
-// Uso:
-//   testes_semantico              mostra só o resultado de cada caso
-//   testes_semantico --mensagens  mostra também as mensagens de erro de cada caso
+// Testes do semântico: cada caso tem um .cm, a árvore montada à mão e os erros esperados (linha + trecho).
+// Alguns casos também conferem a árvore anotada (escopo de cada uso e posições de memória).
+// Uso: testes_semantico [--mensagens]
 
 #include <functional>
 #include <iostream>

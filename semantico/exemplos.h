@@ -6,12 +6,8 @@
 
 #include "arvore.h"
 
-// Programas C- de exemplo, cada um com o código-fonte e a árvore que o parser
-// geraria para ele (montada à mão com montar_arvore.h).
-//
-// Servem para executar o semântico enquanto o parser não devolve a árvore.
-// O código-fonte é guardado junto para que as mensagens de erro mostrem a
-// linha do programa, exatamente como vai acontecer com um arquivo .cm.
+// Programas C- com o código-fonte e a árvore montada à mão, no lugar do parser.
+// O código-fonte fica junto para as mensagens de erro mostrarem a linha.
 struct ProgramaDeExemplo {
     std::string nome;          // usado na linha de comando: semantico <nome>
     std::string descricao;

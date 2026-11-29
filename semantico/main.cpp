@@ -1,16 +1,6 @@
-// Analisador semântico do C- (entrega 3).
-//
-// Uso:
-//   semantico                          executa todos os programas de exemplo
-//   semantico gcd ordenacao            executa só os exemplos citados
-//   semantico --tabela --arvore gcd    também mostra a tabela de símbolos e a árvore anotada
-//   semantico --fonte com_erros        também mostra o código-fonte com as linhas numeradas
-//   semantico --listar                 lista os exemplos disponíveis
-//
-// Enquanto o parser (with_lexer/sintatico.y) não devolve a raiz da árvore, os
-// programas vêm de exemplos.cpp, com a árvore montada à mão. Quando o parser
-// estiver pronto, o fluxo para um arquivo .cm fica:
-//   carregar_codigo_fonte(caminho);  yyparse();  compilar(raiz_do_parser, tabela, opcoes, std::cout);
+// Executável semantico: roda o semântico nos programas de exemplo.
+//   semantico [--tabela] [--arvore] [--fonte] [--listar] [exemplos...]
+// Com o parser pronto: carregar_codigo_fonte(caminho); yyparse(); compilar(raiz, tabela, opcoes, std::cout);
 
 #include <iostream>
 #include <sstream>
@@ -56,12 +46,11 @@ void imprimir_fonte_numerado(const std::string& fonte) {
     }
 }
 
-// Executa o compilador (a partir do semântico) para um programa de exemplo.
-// Devolve true se o programa não teve erros.
+// Roda o compilador num exemplo; devolve true se não houve erro.
 bool processar_exemplo(const ProgramaDeExemplo& exemplo, const OpcoesDoCompilador& opcoes, bool mostrar_fonte) {
     std::cout << "\n############ Programa: " << exemplo.nome << " (" << exemplo.descricao << ") ############\n";
 
-    // Cada programa começa do zero: sem erros de um programa anterior.
+    // Cada programa começa sem os erros do anterior.
     limpar_erros();
     definir_codigo_fonte(exemplo.codigo_fonte);
 

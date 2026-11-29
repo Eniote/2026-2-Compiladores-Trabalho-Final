@@ -9,39 +9,16 @@
 
 #include "arvore.h"
 
-// Tabela de símbolos com escopos aninhados (Louden, seção 6.3).
-//
-// Estrutura escolhida: uma PILHA DE ESCOPOS, em que cada escopo tem a sua
-// própria TABELA HASH.
-//
-//   topo  -> [ bloco do while ]  hash { i }
-//            [ função main    ]  hash { x, y }
-//   fundo -> [ global         ]  hash { input, output, gcd, main }
-//
-//   - Entrar num bloco { } empilha um escopo novo e vazio.
-//   - Declarar um nome insere só no escopo do topo. Por isso a redeclaração
-//     é verificada só no topo: "int x;" em f e outro "int x;" em main não
-//     conflitam, porque estão em escopos diferentes.
-//   - Buscar um nome olha do topo para o fundo e para no primeiro que achar.
-//     Assim a declaração mais interna esconde as de fora (regra do aninhamento
-//     mais próximo).
-//   - Sair do bloco desempilha o escopo, e os nomes dele deixam de ser visíveis.
-//
-// Cada hash é um vetor de "baldes", e cada balde é uma lista encadeada dos
-// símbolos cujo nome caiu naquela posição (encadeamento separado, como no
-// symtab.c do TINY). O tamanho primo (211) e a função de hash também vêm de lá.
-//
-// Os escopos desempilhados NÃO são apagados: eles saem da pilha, mas continuam
-// guardados. Isso é necessário porque os nós da árvore apontam para os
-// símbolos (campo simbolo), e a geração de código ainda vai usar esses
-// ponteiros. Também permite imprimir a tabela completa no fim.
+// Tabela de símbolos (Louden 6.3): pilha de escopos, cada um com a sua hash.
+// Declarar insere no topo; buscar vai do topo ao global, então o nome mais interno esconde os de fora.
+// Hash de 211 baldes com encadeamento separado, como no symtab.c do TINY.
+// Escopos fechados saem da pilha mas não são apagados, pois a árvore anotada aponta para os símbolos.
 
 constexpr int TAMANHO_HASH = 211;
 
 enum class CategoriaSimbolo { Variavel, Funcao };
 
-// Onde a variável fica na memória. A geração de código usa isso para escolher
-// a base do endereço (área global, parâmetros ou variáveis locais da função).
+// Base do endereço na geração de código: área global, de parâmetros ou de locais.
 enum class Armazenamento { Nenhum, Global, Parametro, Local };
 
 constexpr int TAMANHO_INT = 4;  // bytes de um int no MIPS
@@ -49,8 +26,7 @@ constexpr int TAMANHO_INT = 4;  // bytes de um int no MIPS
 struct Simbolo {
     std::string nome;
     CategoriaSimbolo categoria = CategoriaSimbolo::Variavel;
-    // Variável: Inteiro ou VetorInteiro (Erro se foi declarada como void).
-    // Função: o tipo de retorno.
+    // Variável: Inteiro, VetorInteiro ou Erro (declarada void). Função: o tipo de retorno.
     TipoDado tipo = TipoDado::Inteiro;
 
     int linha_da_declaracao = 0;     // 0 nas funções pré-definidas
@@ -63,8 +39,7 @@ struct Simbolo {
     // Memória (para a geração de código).
     Armazenamento armazenamento = Armazenamento::Nenhum;
     int deslocamento = 0;            // em bytes, contado a partir do início da sua área
-    int tamanho = 0;                 // em bytes: int = 4, vetor = 4 * elementos,
-                                     // parâmetro vetor = 4 (guarda só o endereço)
+    int tamanho = 0;                 // bytes: int = 4, vetor = 4 * elementos, parâmetro vetor = 4
     int elementos = 0;               // elementos do vetor declarado (0 se não for vetor)
 
     // Só para funções.
@@ -88,12 +63,10 @@ public:
     // Empilha um escopo novo. O escopo global é o primeiro a ser aberto.
     void entrar_escopo(const std::string& nome);
 
-    // Desempilha o escopo do topo (ele continua guardado para impressão).
+    // Desempilha o topo (o escopo continua guardado).
     void sair_escopo();
 
-    // Insere o símbolo no escopo do topo e devolve o ponteiro para a cópia
-    // guardada na tabela. Devolve nullptr se o nome já existe nesse escopo
-    // (quem chama reporta a redeclaração).
+    // Insere no topo e devolve a cópia guardada; nullptr se o nome já existe nesse escopo.
     Simbolo* inserir(const Simbolo& simbolo);
 
     // Procura do escopo do topo até o global. nullptr se não achar.
@@ -105,8 +78,7 @@ public:
     int nivel_atual() const;
     std::string nome_do_escopo_atual() const;
 
-    // Imprime todos os escopos (abertos e já fechados), na ordem em que
-    // foram criados, com os símbolos de cada um.
+    // Imprime todos os escopos, abertos e fechados, na ordem de criação.
     void imprimir(std::ostream& saida) const;
 
 private:
@@ -114,8 +86,7 @@ private:
     std::vector<Escopo*> pilha;                             // escopos visíveis agora
 };
 
-// "variável", "vetor", "parâmetro", "parâmetro vetor" ou "função", para
-// mensagens e impressão.
+// "variável", "vetor", "parâmetro", "parâmetro vetor" ou "função".
 std::string descrever_categoria(const Simbolo& simbolo);
 
 #endif // SEMANTICO_TABELA_SIMBOLOS_H

@@ -4,10 +4,7 @@
 
 namespace {
 
-// Função de hash do symtab.c do TINY (Louden): a cada caractere, desloca o
-// valor acumulado 4 bits para a esquerda, soma o caractere e tira o resto
-// pelo tamanho da tabela. Nomes parecidos ("x1", "x2") caem em baldes
-// diferentes, e o resto mantém o índice dentro do vetor.
+// Hash do symtab.c do TINY: desloca 4 bits, soma o caractere e tira o resto por 211.
 int calcular_hash(const std::string& nome) {
     constexpr int DESLOCAMENTO = 4;
     int valor = 0;
@@ -27,8 +24,7 @@ Simbolo* buscar_no_escopo(const Escopo& escopo, const std::string& nome) {
 
 // ---- Impressão ----
 
-// Largura visível de um texto UTF-8 (conta caracteres, não bytes),
-// para alinhar as colunas mesmo com acentos.
+// Largura em caracteres (não bytes), para alinhar as colunas com acentos.
 size_t largura_visivel(const std::string& texto) {
     size_t largura = 0;
     for (unsigned char c : texto) {
@@ -161,8 +157,7 @@ Simbolo* TabelaSimbolos::inserir(const Simbolo& simbolo) {
     novo->nivel = escopo.nivel;
     novo->nome_do_escopo = escopo.nome;
 
-    // Insere no início da lista do balde: é mais simples e, como o nome ainda
-    // não existe neste escopo, a ordem dentro do balde não importa.
+    // Insere no início do balde: o nome é novo neste escopo, então a ordem não importa.
     const int balde = calcular_hash(novo->nome);
     novo->proximo_no_balde = escopo.baldes[balde];
     escopo.baldes[balde] = novo.get();

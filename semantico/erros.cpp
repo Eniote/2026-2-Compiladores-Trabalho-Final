@@ -6,8 +6,7 @@
 
 namespace {
 
-// Estado do módulo. Fica escondido aqui dentro: as outras partes do
-// compilador só conversam com ele pelas funções do erros.h.
+// Estado do módulo; o resto do compilador só usa as funções do erros.h.
 std::vector<Erro> erros;
 std::vector<std::string> linhas_do_fonte;
 std::ostream* saida_de_erros = &std::cerr;
@@ -53,8 +52,7 @@ std::string nome_da_etapa(Etapa etapa) {
 void reportar_erro(Etapa etapa, int linha, const std::string& mensagem) {
     erros.push_back({etapa, linha, mensagem});
 
-    // Esvazia o buffer do cout antes de escrever no cerr. Sem isso, o que já
-    // foi impresso no cout pode aparecer depois do erro no terminal.
+    // Esvazia o cout antes de escrever no cerr, para a ordem das mensagens não se misturar.
     std::cout.flush();
 
     std::ostream& saida = *saida_de_erros;
@@ -62,8 +60,7 @@ void reportar_erro(Etapa etapa, int linha, const std::string& mensagem) {
     if (linha > 0) saida << "linha " << linha << ": ";
     saida << mensagem << "\n";
 
-    // Mostra a linha do código onde o erro aconteceu, como os compiladores
-    // de verdade fazem. Ajuda o usuário a achar o problema sem abrir o arquivo.
+    // Mostra a linha do código onde está o erro, como os compiladores de verdade.
     if (linha > 0 && linha <= static_cast<int>(linhas_do_fonte.size())) {
         std::string numero = std::to_string(linha);
         numero.insert(0, numero.size() < 6 ? 6 - numero.size() : 0, ' ');

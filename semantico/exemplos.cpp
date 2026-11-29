@@ -8,9 +8,7 @@ constexpr TipoDado TIPO_INT = TipoDado::Inteiro;
 constexpr TipoDado TIPO_VOID = TipoDado::Void;
 using enum Operador;
 
-// ---------------------------------------------------------------------------
-// gcd: o primeiro programa de exemplo do apêndice A do Louden. Sem erros.
-// ---------------------------------------------------------------------------
+// ---- gcd: primeiro exemplo do apêndice A, sem erros ----
 const char* FONTE_GCD = R"cm(/* Um programa para calcular o mdc
    pelo algoritmo de Euclides */
 
@@ -59,12 +57,8 @@ NoArvore* montar_gcd() {
     return lista({gcd, main});
 }
 
-// ---------------------------------------------------------------------------
-// gcd_sem_declaracoes: o common_files/input.txt. Lá a linha 6 tem
-// "return(v, u-u/v*v);", que é erro sintático; aqui ela foi trocada por
-// "return gcd(v, u-u/v*v);", como no livro, para a árvore existir. Sobram os
-// erros semânticos: x e y são usados no main sem serem declarados.
-// ---------------------------------------------------------------------------
+// ---- gcd_sem_declaracoes: o common_files/input.txt ----
+// A linha 6 virou "return gcd(v, u-u/v*v);" (lá é erro sintático); sobram x e y não declarados.
 const char* FONTE_GCD_SEM_DECLARACOES = R"cm(/* A program to perform Euclid's
    Algorithm to compute gcd*/
 
@@ -108,12 +102,8 @@ NoArvore* montar_gcd_sem_declaracoes() {
     return lista({gcd, main});
 }
 
-// ---------------------------------------------------------------------------
-// ordenacao: o segundo programa de exemplo do apêndice A (ordenação por
-// seleção). Sem erros. Usa vetor global, vetor como parâmetro, while,
-// bloco interno com declaração (int t) e uma variável local (x em minloc)
-// que esconde o vetor global de mesmo nome.
-// ---------------------------------------------------------------------------
+// ---- ordenacao: segundo exemplo do apêndice A, sem erros ----
+// O x local de minloc esconde o vetor global x.
 const char* FONTE_ORDENACAO = R"cm(/* Ordenação por seleção de um vetor de 10 elementos
    (segundo programa de exemplo do apêndice A do Louden) */
 int x[10];
@@ -235,10 +225,7 @@ NoArvore* montar_ordenacao() {
     return lista({vetor_global, minloc, sort, main});
 }
 
-// ---------------------------------------------------------------------------
-// com_erros: um programa com um erro semântico de cada tipo, para mostrar as
-// mensagens. São 12 erros; o uso de y na linha 28 não é avisado de novo.
-// ---------------------------------------------------------------------------
+// ---- com_erros: um erro de cada tipo (12; o y da linha 28 não é avisado de novo) ----
 const char* FONTE_COM_ERROS = R"cm(/* Programa com erros semânticos de vários tipos */
 int total;
 int total;

@@ -41,8 +41,7 @@ NoArvore* adicionar_irmao(NoArvore* lista, NoArvore* novo) {
 }
 
 void liberar_arvore(NoArvore* raiz) {
-    // Os irmãos são percorridos com um laço (e não com recursão) porque uma
-    // lista de comandos pode ser longa; a recursão fica só para os filhos.
+    // Irmãos num laço (listas podem ser longas); recursão só nos filhos.
     while (raiz != nullptr) {
         for (NoArvore* filho : raiz->filho) {
             liberar_arvore(filho);
@@ -116,9 +115,7 @@ std::string texto_da_expressao(const NoArvore& no) {
     return "Expressão ?";
 }
 
-// Etiqueta colocada pelo semântico: em que escopo o nome foi declarado e
-// onde ele fica na memória. Mostra que cada uso já aponta para a sua
-// declaração (ex.: o x de minloc é o local, e não o vetor global).
+// Etiqueta do semântico: escopo da declaração e posição de memória.
 std::string texto_da_etiqueta(const Simbolo& simbolo) {
     if (simbolo.pre_definida) return "função pré-definida";
 
@@ -151,9 +148,7 @@ std::string texto_do_no(const NoArvore& no) {
     return texto;
 }
 
-// Os "filhos visíveis" de um nó são todos os nós das listas penduradas em
-// filho[0], filho[1] e filho[2], na ordem. Assim a lista de parâmetros e o
-// corpo de uma função aparecem como filhos dela, um embaixo do outro.
+// Filhos visíveis: os nós das listas em filho[0..2], na ordem.
 std::vector<const NoArvore*> filhos_visiveis(const NoArvore& no) {
     std::vector<const NoArvore*> filhos;
     for (const NoArvore* lista : no.filho) {
@@ -164,8 +159,7 @@ std::vector<const NoArvore*> filhos_visiveis(const NoArvore& no) {
     return filhos;
 }
 
-// Mesmo esquema de prefixos do parser_ll1: o prefixo acumula as linhas
-// verticais dos níveis de cima, e o último filho fecha a linha do seu nível.
+// Prefixos como no parser_ll1: acumulam as linhas verticais, e o último filho fecha a linha.
 void imprimir_no(const NoArvore& no, const std::string& prefixo, bool eh_ultimo,
                  bool eh_raiz, std::ostream& saida) {
     if (eh_raiz) {
@@ -185,8 +179,7 @@ void imprimir_no(const NoArvore& no, const std::string& prefixo, bool eh_ultimo,
 } // namespace
 
 void imprimir_arvore(const NoArvore* raiz, std::ostream& saida) {
-    // A raiz do programa é uma lista de declarações (irmãos), e cada uma
-    // delas é impressa como uma árvore separada.
+    // A raiz é uma lista de declarações; cada uma vira uma árvore separada.
     if (raiz == nullptr) {
         saida << "(árvore vazia)\n";
         return;

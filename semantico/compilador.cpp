@@ -26,8 +26,7 @@ bool imprimir_resultado(std::ostream& saida) {
 } // namespace
 
 bool compilar(NoArvore* raiz, TabelaSimbolos& tabela, const OpcoesDoCompilador& opcoes, std::ostream& saida) {
-    // Com erro léxico ou sintático a árvore pode ter partes faltando, e a
-    // análise semântica só produziria erros falsos em cima dela.
+    // Com erro léxico ou sintático a árvore pode estar incompleta e geraria erros falsos.
     if (quantidade_de_erros(Etapa::Lexica) > 0 || quantidade_de_erros(Etapa::Sintatica) > 0) {
         saida << "\nA análise semântica não foi executada porque houve erros léxicos ou sintáticos.\n";
         return imprimir_resultado(saida);

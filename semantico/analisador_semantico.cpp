@@ -24,8 +24,7 @@ std::string contar(size_t quantidade, const std::string& singular, const std::st
     return std::format("{} {}", quantidade, quantidade == 1 ? singular : plural);
 }
 
-// Guarda o estado da passada pela árvore. Um objeto desta classe analisa um
-// programa inteiro.
+// Estado da passada pela árvore; um objeto analisa um programa inteiro.
 class AnalisadorSemantico {
 public:
     explicit AnalisadorSemantico(TabelaSimbolos& tabela) : tabela(tabela) {}
@@ -50,31 +49,22 @@ public:
 private:
     TabelaSimbolos& tabela;
 
-    // Próxima posição livre na área de variáveis globais e na área de
-    // variáveis locais da função atual (em bytes).
+    // Próxima posição livre (em bytes) nas áreas global e de locais da função atual.
     int deslocamento_global = 0;
     int deslocamento_local = 0;
 
-    // Função cujo corpo está sendo analisado (nullptr se ela foi redeclarada
-    // e não entrou na tabela).
+    // Função sendo analisada (nullptr se foi redeclarada e não entrou na tabela).
     Simbolo* funcao_atual = nullptr;
 
-    // Nó da declaração dessa mesma função. É ele que o return consulta para
-    // saber o tipo de retorno esperado (existe mesmo quando a função foi
-    // redeclarada e ficou fora da tabela).
+    // Nó dessa função: o return lê o tipo de retorno aqui, mesmo se ela ficou fora da tabela.
     NoArvore* no_da_funcao_atual = nullptr;
 
-    // Nomes não declarados que já foram avisados na função atual. Se "y" não
-    // foi declarado e aparece em 5 linhas, o erro sai só na primeira; as
-    // outras 4 seriam a mesma informação repetida.
+    // Não declarados já avisados nesta função: o erro sai só no primeiro uso.
     std::set<std::string> nao_declarados_avisados;
 
     // ---- Declarações ----
 
-    // O C- não tem printf nem scanf: ler e escrever é feito com estas duas
-    // funções, que já existem antes do programa começar (apêndice A):
-    //   int input(void)      lê um inteiro
-    //   void output(int x)   escreve um inteiro
+    // Funções pré-definidas do apêndice A: int input(void) e void output(int x).
     void inserir_funcoes_pre_definidas() {
         Simbolo input;
         input.nome = "input";
@@ -104,8 +94,7 @@ private:
         simbolo.armazenamento = armazenamento;
 
         if (no->tipo_declarado == TipoDado::Void) {
-            // Mesmo com erro, o nome entra na tabela (com o tipo Erro): assim
-            // os usos dele mais adiante não geram "não foi declarada".
+            // Mesmo com erro o nome entra na tabela (tipo Erro), para os usos não gerarem "não declarada".
             erro_semantico(no->linha, std::format(
                 "a variável '{}' não pode ser do tipo void; variáveis e vetores do C- são sempre int",
                 no->nome));
@@ -122,7 +111,7 @@ private:
 
         if (!inserir_ou_avisar(no, simbolo)) return;
 
-        // Só depois de inserir com sucesso a variável ocupa memória.
+        // Só ocupa memória se foi inserida.
         int& deslocamento = (armazenamento == Armazenamento::Global) ? deslocamento_global : deslocamento_local;
         no->simbolo->deslocamento = deslocamento;
         deslocamento += no->simbolo->tamanho;
@@ -136,8 +125,7 @@ private:
         simbolo.linha_da_declaracao = no->linha;
         simbolo.declaracao = no;
         simbolo.armazenamento = Armazenamento::Parametro;
-        // Cada parâmetro ocupa uma palavra: o valor (int) ou o endereço do
-        // vetor (int a[]), pois o vetor é passado por referência.
+        // Uma palavra por parâmetro: o valor (int) ou o endereço do vetor (passado por referência).
         simbolo.deslocamento = posicao * TAMANHO_INT;
         simbolo.tamanho = TAMANHO_INT;
 
@@ -170,15 +158,12 @@ private:
                                                                          : TipoDado::Inteiro);
         }
 
-        // A função entra na tabela ANTES do corpo ser analisado. Assim ela já
-        // é visível dentro dela mesma, e a recursão (gcd chamando gcd) funciona.
+        // Inserida antes do corpo, para a recursão funcionar.
         inserir_ou_avisar(no, simbolo);
         funcao_atual = no->simbolo;
         no_da_funcao_atual = no;
 
-        // Os parâmetros e as declarações do corpo ficam no MESMO escopo, o da
-        // função. Por isso o corpo não abre outro escopo, e "int f(int x) { int x; }"
-        // é redeclaração.
+        // Parâmetros e corpo dividem o escopo da função: "int f(int x) { int x; }" é redeclaração.
         tabela.entrar_escopo(no->nome);
         deslocamento_local = 0;
         nao_declarados_avisados.clear();
@@ -191,8 +176,7 @@ private:
             analisar_composto(corpo, false);
         }
 
-        // Os blocos internos não reaproveitam posições: cada variável local
-        // da função tem a sua. O total é o tamanho da área de locais do quadro.
+        // Blocos internos não reaproveitam posições; o total é a área de locais do quadro.
         if (funcao_atual != nullptr) {
             funcao_atual->tamanho_das_locais = deslocamento_local;
         }
@@ -201,8 +185,7 @@ private:
         no_da_funcao_atual = nullptr;
     }
 
-    // Apêndice A: "a última declaração de um programa deve ser uma declaração
-    // de função da forma void main(void)".
+    // Apêndice A: a última declaração deve ser void main(void).
     void verificar_main(NoArvore* raiz) {
         NoArvore* ultima = raiz;
         while (ultima != nullptr && ultima->irmao != nullptr) {
@@ -215,8 +198,7 @@ private:
 
         const bool ultima_eh_main = ultima->declaracao == TipoDeclaracao::Funcao && ultima->nome == "main";
         if (!ultima_eh_main) {
-            // Diferencia "não tem main" de "tem main, mas no lugar errado",
-            // porque a correção que o usuário precisa fazer é diferente.
+            // "Não tem main" e "main fora do lugar" pedem correções diferentes.
             Simbolo* main = tabela.buscar("main");
             if (main != nullptr && main->categoria == CategoriaSimbolo::Funcao) {
                 erro_semantico(main->linha_da_declaracao, std::format(
@@ -238,8 +220,7 @@ private:
         }
     }
 
-    // Insere o símbolo no escopo atual e anota o nó da declaração.
-    // Se o nome já existe neste escopo, avisa a redeclaração e devolve false.
+    // Insere no escopo atual e anota o nó; se o nome já existe, avisa e devolve false.
     bool inserir_ou_avisar(NoArvore* no, const Simbolo& simbolo) {
         if (Simbolo* anterior = tabela.buscar_no_escopo_atual(simbolo.nome)) {
             erro_semantico(no->linha, std::format(
@@ -252,8 +233,7 @@ private:
 
     // ---- Comandos ----
 
-    // Bloco { declarações comandos }. O corpo da função já está dentro do
-    // escopo da função (abrir_escopo = false); os blocos internos abrem o seu.
+    // Bloco { }. O corpo da função usa o escopo dela (abrir_escopo = false); blocos internos abrem o seu.
     void analisar_composto(NoArvore* no, bool abrir_escopo) {
         if (abrir_escopo) {
             tabela.entrar_escopo(std::format("{} > bloco da linha {}", tabela.nome_do_escopo_atual(), no->linha));
@@ -297,16 +277,13 @@ private:
         }
     }
 
-    // A condição do if e do while precisa ser int: o C- não tem tipo booleano,
-    // e o teste é "diferente de zero".
+    // Condição do if/while é int: o C- não tem booleano, o teste é "diferente de zero".
     void verificar_condicao(NoArvore* condicao, const std::string& comando) {
         const TipoDado tipo = analisar_expressao(condicao);
         exigir_inteiro(tipo, condicao, std::format("a condição do {}", comando));
     }
 
-    // O return precisa combinar com o tipo da função em que ele está:
-    //   função void -> "return;"         (sem valor)
-    //   função int  -> "return expr;"    (expr do tipo int)
+    // "return;" em função void; "return expr;" com expr int em função int.
     void verificar_retorno(NoArvore* no) {
         NoArvore* valor = no->filho[0];
         const TipoDado tipo_do_valor = (valor != nullptr) ? analisar_expressao(valor) : TipoDado::Void;
@@ -328,9 +305,7 @@ private:
 
     // ---- Expressões ----
 
-    // Calcula o tipo da expressão, anota em no->tipo e devolve esse tipo.
-    // Os filhos são analisados antes do pai: o tipo "sobe" das folhas
-    // (constantes e variáveis) até a raiz da expressão.
+    // Calcula, anota e devolve o tipo; os filhos vêm antes, então o tipo sobe das folhas.
     TipoDado analisar_expressao(NoArvore* no) {
         TipoDado tipo = TipoDado::Erro;
         switch (no->expressao) {
@@ -345,8 +320,7 @@ private:
         return tipo;
     }
 
-    // Nome sozinho: "x" (int) ou "a" (o vetor inteiro, que só pode ser
-    // passado como argumento para um parâmetro int[]).
+    // Nome sozinho: int, ou o vetor inteiro (só vale como argumento para int[]).
     TipoDado tipo_da_variavel(NoArvore* no) {
         Simbolo* simbolo = resolver_nome(no);
         if (simbolo == nullptr) return TipoDado::Erro;
@@ -378,18 +352,15 @@ private:
         }
 
         exigir_inteiro(tipo_do_indice, no->filho[0], std::format("o índice do vetor '{}'", no->nome));
-        // Um elemento do vetor é sempre int, mesmo se o índice teve erro
-        // (o erro do índice já foi avisado e não deve se espalhar).
+        // O elemento é sempre int, mesmo com erro no índice (já avisado).
         return TipoDado::Inteiro;
     }
 
-    // "f(e1, e2)": f precisa ser uma função, e os argumentos precisam
-    // combinar em quantidade e tipo com os parâmetros dela.
+    // "f(args)": f é função, e os argumentos batem em quantidade e tipo com os parâmetros.
     TipoDado tipo_da_chamada(NoArvore* no) {
         Simbolo* simbolo = resolver_nome(no);
 
-        // Os argumentos são analisados mesmo se a função tiver problema, para
-        // que os erros dentro deles (ex.: variável não declarada) também apareçam.
+        // Os argumentos são analisados sempre, para os erros dentro deles também aparecerem.
         std::vector<NoArvore*> argumentos;
         std::vector<TipoDado> tipos_dos_argumentos;
         for (NoArvore* argumento = no->filho[0]; argumento != nullptr; argumento = argumento->irmao) {
@@ -406,8 +377,7 @@ private:
         }
 
         verificar_argumentos(no, *simbolo, argumentos, tipos_dos_argumentos);
-        // O tipo da chamada é o tipo de retorno. Mesmo com argumentos errados
-        // ele é conhecido, então a expressão de fora pode continuar sendo checada.
+        // O tipo da chamada é o de retorno, conhecido mesmo com argumentos errados.
         return simbolo->tipo;
     }
 
@@ -416,8 +386,7 @@ private:
                               const std::vector<TipoDado>& tipos_dos_argumentos) {
         const std::vector<TipoDado>& parametros = funcao.tipos_dos_parametros;
         if (argumentos.size() != parametros.size()) {
-            // Com a quantidade errada não dá para saber qual argumento
-            // corresponde a qual parâmetro, então os tipos não são comparados.
+            // Com a quantidade errada não dá para parear argumentos e parâmetros.
             erro_semantico(chamada->linha, std::format(
                 "a função '{}' espera {}, mas recebeu {}", funcao.nome,
                 contar(parametros.size(), "argumento", "argumentos"), argumentos.size()));
@@ -433,8 +402,7 @@ private:
                 exigir_inteiro(recebido, argumentos[i], o_que);
             } else if (esperado == TipoDado::VetorInteiro && recebido != TipoDado::VetorInteiro &&
                        recebido != TipoDado::Erro) {
-                // O parâmetro int a[] recebe o endereço de um vetor, então o
-                // argumento precisa ser o nome de um vetor, sem índice.
+                // int a[] recebe o endereço: o argumento precisa ser o nome de um vetor, sem índice.
                 erro_semantico(argumentos[i]->linha, std::format(
                     "{} deve ser um vetor (int[]), mas é {}", o_que,
                     descrever_tipo_encontrado(argumentos[i], recebido)));
@@ -451,15 +419,11 @@ private:
         exigir_inteiro(esquerdo, no->filho[0], std::format("o operando esquerdo de '{}'", operador));
         exigir_inteiro(direito, no->filho[1], std::format("o operando direito de '{}'", operador));
 
-        // O resultado é sempre int, inclusive nas comparações (0 ou 1), porque
-        // o C- não tem tipo booleano. Mesmo com operando errado o resultado
-        // continua int, para o erro não se repetir nas operações de fora.
+        // Sempre int (comparação dá 0 ou 1), mesmo com operando errado, para o erro não se repetir.
         return TipoDado::Inteiro;
     }
 
-    // "v = e": v precisa ser um int (variável ou elemento de vetor) e e
-    // precisa ser int. A atribuição também é uma expressão, de tipo int
-    // (por isso "a = b = 3" é válido).
+    // "v = e": v e e são int; a atribuição também é expressão int ("a = b = 3" vale).
     TipoDado tipo_da_atribuicao(NoArvore* no) {
         NoArvore* destino = no->filho[0];
         const TipoDado tipo_do_destino = analisar_expressao(destino);
@@ -474,8 +438,7 @@ private:
         return TipoDado::Inteiro;
     }
 
-    // Confere se o tipo encontrado é int. O tipo Erro é aceito em silêncio:
-    // ele indica que o problema daquela expressão já foi avisado antes.
+    // Exige int; o tipo Erro passa em silêncio porque o problema já foi avisado.
     void exigir_inteiro(TipoDado tipo, const NoArvore* expressao, const std::string& o_que) {
         if (tipo == TipoDado::Inteiro || tipo == TipoDado::Erro) return;
         erro_semantico(expressao->linha, std::format(
@@ -494,9 +457,7 @@ private:
         return nome_do_tipo(tipo);
     }
 
-    // Procura o nome usado no nó (do escopo atual para fora) e anota o nó com
-    // o símbolo encontrado. Se não achar, avisa uma vez por função e devolve
-    // nullptr; quem chama trata o tipo como Erro.
+    // Busca o nome do escopo atual para fora e anota o nó; se não achar, avisa uma vez por função.
     Simbolo* resolver_nome(NoArvore* no) {
         Simbolo* simbolo = tabela.buscar(no->nome);
         if (simbolo == nullptr) {
