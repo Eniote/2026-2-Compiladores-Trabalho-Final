@@ -3,6 +3,7 @@
 #include <format>
 #include <set>
 #include <string>
+#include <vector>
 
 #include "erros.h"
 
@@ -16,6 +17,11 @@ void erro_semantico(int linha, const std::string& mensagem) {
 std::string onde_foi_declarado(const Simbolo& simbolo) {
     if (simbolo.pre_definida) return "como função pré-definida";
     return std::format("como {}, na linha {}", descrever_categoria(simbolo), simbolo.linha_da_declaracao);
+}
+
+// Plural simples: "1 argumento", "2 argumentos".
+std::string contar(size_t quantidade, const std::string& singular, const std::string& plural) {
+    return std::format("{} {}", quantidade, quantidade == 1 ? singular : plural);
 }
 
 // Guarda o estado da passada pela árvore. Um objeto desta classe analisa um
@@ -36,6 +42,8 @@ public:
             }
         }
 
+        // Feita com o escopo global ainda aberto, para poder buscar "main".
+        verificar_main(raiz);
         tabela.sair_escopo();
     }
 
@@ -50,6 +58,11 @@ private:
     // Função cujo corpo está sendo analisado (nullptr se ela foi redeclarada
     // e não entrou na tabela).
     Simbolo* funcao_atual = nullptr;
+
+    // Nó da declaração dessa mesma função. É ele que o return consulta para
+    // saber o tipo de retorno esperado (existe mesmo quando a função foi
+    // redeclarada e ficou fora da tabela).
+    NoArvore* no_da_funcao_atual = nullptr;
 
     // Nomes não declarados que já foram avisados na função atual. Se "y" não
     // foi declarado e aparece em 5 linhas, o erro sai só na primeira; as
@@ -161,6 +174,7 @@ private:
         // é visível dentro dela mesma, e a recursão (gcd chamando gcd) funciona.
         inserir_ou_avisar(no, simbolo);
         funcao_atual = no->simbolo;
+        no_da_funcao_atual = no;
 
         // Os parâmetros e as declarações do corpo ficam no MESMO escopo, o da
         // função. Por isso o corpo não abre outro escopo, e "int f(int x) { int x; }"
@@ -184,6 +198,44 @@ private:
         }
         tabela.sair_escopo();
         funcao_atual = nullptr;
+        no_da_funcao_atual = nullptr;
+    }
+
+    // Apêndice A: "a última declaração de um programa deve ser uma declaração
+    // de função da forma void main(void)".
+    void verificar_main(NoArvore* raiz) {
+        NoArvore* ultima = raiz;
+        while (ultima != nullptr && ultima->irmao != nullptr) {
+            ultima = ultima->irmao;
+        }
+        if (ultima == nullptr) {
+            erro_semantico(0, "o programa está vazio; ele deve terminar com a função void main(void)");
+            return;
+        }
+
+        const bool ultima_eh_main = ultima->declaracao == TipoDeclaracao::Funcao && ultima->nome == "main";
+        if (!ultima_eh_main) {
+            // Diferencia "não tem main" de "tem main, mas no lugar errado",
+            // porque a correção que o usuário precisa fazer é diferente.
+            Simbolo* main = tabela.buscar("main");
+            if (main != nullptr && main->categoria == CategoriaSimbolo::Funcao) {
+                erro_semantico(main->linha_da_declaracao, std::format(
+                    "a função main deve ser a última declaração do programa, mas há declarações "
+                    "depois dela (a última está na linha {})", ultima->linha));
+            } else {
+                erro_semantico(0, "o programa não tem a função main; a última declaração deve ser void main(void)");
+            }
+            return;
+        }
+
+        if (ultima->tipo_declarado != TipoDado::Void) {
+            erro_semantico(ultima->linha, std::format(
+                "a função main deve ser declarada como void main(void), mas retorna {}",
+                nome_do_tipo(ultima->tipo_declarado)));
+        }
+        if (ultima->filho[0] != nullptr) {
+            erro_semantico(ultima->linha, "a função main deve ser declarada como void main(void), sem parâmetros");
+        }
     }
 
     // Insere o símbolo no escopo atual e anota o nó da declaração.
@@ -240,7 +292,7 @@ private:
                 analisar_comando(no->filho[1]);
                 break;
             case TipoComando::Retorno:
-                if (no->filho[0] != nullptr) analisar_expressao(no->filho[0]);
+                verificar_retorno(no);
                 break;
         }
     }
@@ -250,6 +302,28 @@ private:
     void verificar_condicao(NoArvore* condicao, const std::string& comando) {
         const TipoDado tipo = analisar_expressao(condicao);
         exigir_inteiro(tipo, condicao, std::format("a condição do {}", comando));
+    }
+
+    // O return precisa combinar com o tipo da função em que ele está:
+    //   função void -> "return;"         (sem valor)
+    //   função int  -> "return expr;"    (expr do tipo int)
+    void verificar_retorno(NoArvore* no) {
+        NoArvore* valor = no->filho[0];
+        const TipoDado tipo_do_valor = (valor != nullptr) ? analisar_expressao(valor) : TipoDado::Void;
+        if (no_da_funcao_atual == nullptr) return;
+
+        const std::string& funcao = no_da_funcao_atual->nome;
+        if (no_da_funcao_atual->tipo_declarado == TipoDado::Void) {
+            if (valor != nullptr) {
+                erro_semantico(no->linha, std::format(
+                    "a função '{}' é void e não pode retornar um valor; use só \"return;\"", funcao));
+            }
+        } else if (valor == nullptr) {
+            erro_semantico(no->linha, std::format(
+                "a função '{}' retorna int, então o return precisa de um valor", funcao));
+        } else {
+            exigir_inteiro(tipo_do_valor, valor, std::format("o valor retornado pela função '{}'", funcao));
+        }
     }
 
     // ---- Expressões ----
@@ -309,16 +383,63 @@ private:
         return TipoDado::Inteiro;
     }
 
+    // "f(e1, e2)": f precisa ser uma função, e os argumentos precisam
+    // combinar em quantidade e tipo com os parâmetros dela.
     TipoDado tipo_da_chamada(NoArvore* no) {
         Simbolo* simbolo = resolver_nome(no);
+
+        // Os argumentos são analisados mesmo se a função tiver problema, para
+        // que os erros dentro deles (ex.: variável não declarada) também apareçam.
+        std::vector<NoArvore*> argumentos;
+        std::vector<TipoDado> tipos_dos_argumentos;
         for (NoArvore* argumento = no->filho[0]; argumento != nullptr; argumento = argumento->irmao) {
-            analisar_expressao(argumento);
+            argumentos.push_back(argumento);
+            tipos_dos_argumentos.push_back(analisar_expressao(argumento));
         }
 
-        if (simbolo == nullptr || simbolo->categoria != CategoriaSimbolo::Funcao) {
+        if (simbolo == nullptr) return TipoDado::Erro;
+        if (simbolo->categoria != CategoriaSimbolo::Funcao) {
+            erro_semantico(no->linha, std::format(
+                "'{}' não pode ser chamado, pois não é uma função (foi declarado {})",
+                no->nome, onde_foi_declarado(*simbolo)));
             return TipoDado::Erro;
         }
-        return simbolo->tipo;  // o tipo da chamada é o tipo de retorno: int ou void
+
+        verificar_argumentos(no, *simbolo, argumentos, tipos_dos_argumentos);
+        // O tipo da chamada é o tipo de retorno. Mesmo com argumentos errados
+        // ele é conhecido, então a expressão de fora pode continuar sendo checada.
+        return simbolo->tipo;
+    }
+
+    void verificar_argumentos(const NoArvore* chamada, const Simbolo& funcao,
+                              const std::vector<NoArvore*>& argumentos,
+                              const std::vector<TipoDado>& tipos_dos_argumentos) {
+        const std::vector<TipoDado>& parametros = funcao.tipos_dos_parametros;
+        if (argumentos.size() != parametros.size()) {
+            // Com a quantidade errada não dá para saber qual argumento
+            // corresponde a qual parâmetro, então os tipos não são comparados.
+            erro_semantico(chamada->linha, std::format(
+                "a função '{}' espera {}, mas recebeu {}", funcao.nome,
+                contar(parametros.size(), "argumento", "argumentos"), argumentos.size()));
+            return;
+        }
+
+        for (size_t i = 0; i < argumentos.size(); i++) {
+            const std::string o_que = std::format("o {}º argumento de '{}'", i + 1, funcao.nome);
+            const TipoDado esperado = parametros[i];
+            const TipoDado recebido = tipos_dos_argumentos[i];
+
+            if (esperado == TipoDado::Inteiro) {
+                exigir_inteiro(recebido, argumentos[i], o_que);
+            } else if (esperado == TipoDado::VetorInteiro && recebido != TipoDado::VetorInteiro &&
+                       recebido != TipoDado::Erro) {
+                // O parâmetro int a[] recebe o endereço de um vetor, então o
+                // argumento precisa ser o nome de um vetor, sem índice.
+                erro_semantico(argumentos[i]->linha, std::format(
+                    "{} deve ser um vetor (int[]), mas é {}", o_que,
+                    descrever_tipo_encontrado(argumentos[i], recebido)));
+            }
+        }
     }
 
     // + - * / < <= > >= == != : os dois operandos precisam ser int.
