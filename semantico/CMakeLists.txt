@@ -22,3 +22,10 @@ endif()
 # Executável que roda o semântico sobre os programas de exemplo.
 add_executable(semantico main.cpp)
 target_link_libraries(semantico PRIVATE semantico_lib)
+
+# Testes: árvores montadas à mão para os programas de semantico/testes.
+# A pasta dos .cm é passada como constante, para os testes acharem os
+# arquivos independentemente da pasta em que o executável roda.
+add_executable(testes_semantico testes.cpp)
+target_link_libraries(testes_semantico PRIVATE semantico_lib)
+target_compile_definitions(testes_semantico PRIVATE PASTA_DOS_TESTES="${CMAKE_CURRENT_SOURCE_DIR}/testes")

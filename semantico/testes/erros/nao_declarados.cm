@@ -1,0 +1,6 @@
+/* Cada nome não declarado é avisado uma vez por função */
+void f(void)
+{   y = 1;
+    y = y + z; }
+void main(void)
+{   y = 2; }

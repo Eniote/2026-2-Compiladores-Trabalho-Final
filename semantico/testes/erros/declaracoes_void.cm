@@ -1,0 +1,8 @@
+/* Variáveis e parâmetros void, vetor de tamanho zero */
+void v;
+void w[3];
+int z[0];
+int f(void p) { return p; }
+void main(void)
+{   v = 1;
+    z[0] = 2; }

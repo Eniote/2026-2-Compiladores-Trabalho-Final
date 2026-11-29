@@ -1,0 +1,3 @@
+/* A main precisa ser a última declaração */
+void main(void) { }
+int x;

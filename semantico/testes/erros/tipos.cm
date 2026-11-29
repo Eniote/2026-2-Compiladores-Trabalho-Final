@@ -1,0 +1,15 @@
+/* Erros de tipo em expressões e condições */
+int v[4];
+int f(void) { return 1; }
+void main(void)
+{   int x;
+    x = v + 1;
+    x = 2 * v;
+    x = v;
+    x = f;
+    x = f[1];
+    x = x[1];
+    x = v[v];
+    while (output(x)) x = 1;
+    if (x < 3) x = v[2] + f() - v[x];
+}

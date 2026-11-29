@@ -1,0 +1,31 @@
+/* Programa com erros semânticos de vários tipos */
+int total;
+int total;
+void nada;
+
+int soma(int a[], int n)
+{   int i; int s;
+    i = 0; s = 0;
+    while (i < n)
+    {   s = s + a[i];
+        i = i + 1; }
+    return;
+}
+
+void mostra(int x)
+{   output(x);
+    return x;
+}
+
+void main(void)
+{   int v[3]; int k;
+    k = soma(v);
+    k = soma(k, 3);
+    v = k + 1;
+    k = mostra(k) + 1;
+    if (v) k = 1;
+    k = y + 2;
+    k = y * 3;
+    k(2);
+    k[0] = 1;
+}

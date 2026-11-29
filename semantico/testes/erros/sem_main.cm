@@ -1,0 +1,3 @@
+/* Programa sem a função main */
+int x;
+void f(void) { x = 1; }
