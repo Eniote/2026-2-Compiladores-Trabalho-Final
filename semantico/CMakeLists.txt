@@ -4,7 +4,8 @@
 # (léxico + sintático + semântico + geração de código) possa usá-las.
 add_library(semantico_lib STATIC
         arvore.cpp
-        erros.cpp)
+        erros.cpp
+        tabela_simbolos.cpp)
 
 target_include_directories(semantico_lib PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 
