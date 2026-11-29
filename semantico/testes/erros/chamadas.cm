@@ -1,0 +1,16 @@
+/* Chamadas de função */
+int soma(int a, int b) { return a + b; }
+void zera(int v[]) { v[0] = 0; }
+void main(void)
+{   int x; int w[2];
+    x = soma(1);
+    x = soma(1, 2, 3);
+    x = soma(w, 2);
+    zera(x);
+    zera(w[0]);
+    zera(w);
+    x = soma(soma(1, 2), x);
+    x(1);
+    x = naoexiste(1, y);
+    output(zera(w));
+}

@@ -1,0 +1,8 @@
+/* return coerente com o tipo da função */
+void a(void) { return 1; }
+int b(void) { return; }
+int c(void) { return output(1); }
+int d(int v[]) { return v; }
+void e(void) { return; }
+int g(void) { return 7; }
+void main(void) { }

@@ -1,0 +1,9 @@
+/* Redeclarações no mesmo escopo */
+int a;
+int a[5];
+int input(void) { return 1; }
+int f(int p) { int p; return p; }
+void main(void)
+{   int b;
+    { int b; b = 1; }
+}

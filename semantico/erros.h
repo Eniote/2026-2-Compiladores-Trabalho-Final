@@ -1,0 +1,44 @@
+#ifndef SEMANTICO_ERROS_H
+#define SEMANTICO_ERROS_H
+
+#include <ostream>
+#include <string>
+#include <vector>
+
+// Módulo de erros único para todas as etapas, para as mensagens terem o mesmo formato:
+//   [Semântico] linha 11: a variável 'x' não foi declarada
+//       11 |     x = input(); y = input();
+// Os erros não param a análise: são mostrados, guardados e resumidos no fim.
+
+enum class Etapa { Lexica, Sintatica, Semantica, GeracaoCodigo };
+
+struct Erro {
+    Etapa etapa;
+    int linha;             // 0 quando o erro não tem uma linha (ex.: falta a main)
+    std::string mensagem;
+};
+
+// Registra um erro e mostra a mensagem na saída de erros.
+void reportar_erro(Etapa etapa, int linha, const std::string& mensagem);
+
+// Guarda o código-fonte para mostrar a linha de cada erro (false se não abrir o arquivo).
+bool carregar_codigo_fonte(const std::string& caminho);
+void definir_codigo_fonte(const std::string& texto);
+
+// Padrão: std::cerr. Os testes trocam a saída para conferir as mensagens.
+void definir_saida_de_erros(std::ostream& saida);
+
+int quantidade_de_erros();
+int quantidade_de_erros(Etapa etapa);
+const std::vector<Erro>& erros_registrados();
+
+// Apaga os erros e o código-fonte guardado (entre um programa e outro).
+void limpar_erros();
+
+// Mostra quantos erros houve, separados por etapa.
+void imprimir_resumo_de_erros(std::ostream& saida);
+
+// "Léxico", "Sintático", "Semântico" ou "Geração de código".
+std::string nome_da_etapa(Etapa etapa);
+
+#endif // SEMANTICO_ERROS_H

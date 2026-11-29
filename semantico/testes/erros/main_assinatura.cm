@@ -1,0 +1,2 @@
+/* A main precisa ser void main(void) */
+int main(int a) { return a; }

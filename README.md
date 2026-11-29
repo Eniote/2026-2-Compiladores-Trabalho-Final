@@ -23,6 +23,7 @@ Implementação de um compilador para uma linguagem simplicicada
 - env_test ⇾ um pequeno programa gerado por IA para confirmar que o anbiente esta configurado corretamente. Se esse programa rodar o resto do projeto em cpp deve rodar
 - no_lexer ⇾ a primeira parte do projeto em que separamos um subconjunto da BNF para criar manualmente o AFD minimo e implementa-lo em cpp. Aque esta guardado o programa em cpp e um .md com mais detalhes
 - with_lexer ⇾ a segunda parte do projeto onde implementamos o resto da BNF o input e output desse subprojeto deve ficar na root para que possa ser usado pelas etapas seguintes
+- semantico ⇾ a terceira parte do projeto: o analisador semântico do C- e o módulo de tratamento de erros. Os detalhes estão no README.md da pasta
 
 ## Como configurar e executar o projeto
 
@@ -64,6 +65,16 @@ O Graphviz é uma ferrametne que usa arquivos .dot e uma linguagem propria para 
 
 ### Exportação da árvore sintática em .dot (parser_ll1)
 Na questão 1 da parte 2 (analisador sintático LL(1)), a funcionalidade opcional de exportar a árvore sintática no formato .dot do Graphviz, para depois gerar uma imagem, foi feita com IA. Isso inclui os arquivos `parser_ll1/exportar_dot.h` e `parser_ll1/exportar_dot.cpp` e a opção `--dot` no `parser_ll1/main.cpp`.
+
+### Testes do analisador semântico (semantico)
+Na parte 3 (analisador semântico), os casos de teste foram gerados com IA. Isso inclui o arquivo `semantico/testes.cpp` (executável `testes_semantico`) e os programas C- usados por ele em `semantico/testes/validos/` e `semantico/testes/erros/`.
+
+**Os testes foram revisados pelos integrantes do grupo antes de entrarem no repositório.**
+
+### Documentação das entregas 1, 2 e 3
+A documentação das três entregas (1: analisador léxico, 2: analisador sintático, 3: analisador semântico) foi gerada integralmente com IA. Isso inclui, por exemplo, o `parser_ll1/README.md` e o `semantico/README.md`.
+
+**Toda a documentação foi revisada pelos integrantes do grupo antes de entrar no repositório.**
 
 
 ## Referencias

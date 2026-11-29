@@ -1,0 +1,11 @@
+/* Escopos aninhados: cada bloco { } tem o seu */
+int x;
+void f(void)
+{   int x;
+    x = 1;
+    {   int x;
+        x = 2; }
+}
+void main(void)
+{   x = 3;
+    f(); }
