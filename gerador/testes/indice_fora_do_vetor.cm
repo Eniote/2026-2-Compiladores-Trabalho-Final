@@ -1,0 +1,9 @@
+int g[3];
+void main(void) {
+    int v[4]; int i;
+    i = input();
+    v[i] = 10;
+    output(v[i]);
+    g[i - 1] = 5;
+    output(g[i - 1]);
+}

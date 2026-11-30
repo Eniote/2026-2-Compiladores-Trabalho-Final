@@ -13,3 +13,10 @@ target_compile_definitions(gerador_lib PRIVATE CAMINHO_DO_MARS="${CMAKE_CURRENT_
 add_executable(gerador main.cpp)
 target_link_libraries(gerador PRIVATE gerador_lib)
 target_compile_definitions(gerador PRIVATE PASTA_DAS_SAIDAS="${CMAKE_CURRENT_SOURCE_DIR}/saidas")
+
+# Testes: geram o .asm de cada programa de gerador/testes e rodam no MARS com entradas fixas.
+add_executable(testes_gerador testes.cpp)
+target_link_libraries(testes_gerador PRIVATE gerador_lib)
+target_compile_definitions(testes_gerador PRIVATE
+        PASTA_DOS_TESTES="${CMAKE_CURRENT_SOURCE_DIR}/testes"
+        PASTA_TEMPORARIA="${CMAKE_CURRENT_BINARY_DIR}/testes_gerador")
