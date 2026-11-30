@@ -169,6 +169,9 @@ private:
             case TipoExpressao::Variavel:
                 instrucao("lw", "$t0, " + endereco(*no->simbolo), "valor de " + no->nome);
                 break;
+            case TipoExpressao::Operacao:
+                gerar_operacao(no);
+                break;
             case TipoExpressao::Atribuicao:
                 gerar_atribuicao(no);
                 break;
@@ -177,6 +180,43 @@ private:
                 break;
             default:
                 break;
+        }
+    }
+
+    // Temporários na pilha (como no TINY): guardam um valor enquanto o outro lado da operação é calculado.
+    void empilhar(const std::string& registrador, const std::string& o_que) {
+        instrucao("addiu", "$sp, $sp, -4");
+        instrucao("sw", registrador + ", 0($sp)", "empilha " + o_que);
+    }
+
+    void desempilhar(const std::string& registrador, const std::string& o_que) {
+        instrucao("lw", registrador + ", 0($sp)", "desempilha " + o_que);
+        instrucao("addiu", "$sp, $sp, 4");
+    }
+
+    // "e1 op e2": e1 vai para a pilha enquanto e2 é calculado; depois e1 volta em $t1 e o resultado fica em $t0.
+    void gerar_operacao(const NoArvore* no) {
+        const std::string operador = texto_do_operador(no->operador);
+        gerar_expressao(no->filho[0]);
+        empilhar("$t0", "o operando esquerdo de " + operador);
+        gerar_expressao(no->filho[1]);
+        desempilhar("$t1", "o operando esquerdo de " + operador);
+
+        // O C- não tem booleano: as comparações deixam 1 (verdadeiro) ou 0 (falso).
+        switch (no->operador) {
+            case Operador::Soma:          instrucao("add", "$t0, $t1, $t0", "+"); break;
+            case Operador::Subtracao:     instrucao("sub", "$t0, $t1, $t0", "-"); break;
+            case Operador::Multiplicacao: instrucao("mul", "$t0, $t1, $t0", "*"); break;
+            case Operador::Divisao:
+                instrucao("div", "$t1, $t0", "/: o quociente fica em lo");
+                instrucao("mflo", "$t0");
+                break;
+            case Operador::Menor:         instrucao("slt", "$t0, $t1, $t0", "<"); break;
+            case Operador::MenorIgual:    instrucao("sle", "$t0, $t1, $t0", "<="); break;
+            case Operador::Maior:         instrucao("sgt", "$t0, $t1, $t0", ">"); break;
+            case Operador::MaiorIgual:    instrucao("sge", "$t0, $t1, $t0", ">="); break;
+            case Operador::Igual:         instrucao("seq", "$t0, $t1, $t0", "=="); break;
+            case Operador::Diferente:     instrucao("sne", "$t0, $t1, $t0", "!="); break;
         }
     }
 

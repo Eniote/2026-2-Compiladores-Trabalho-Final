@@ -26,6 +26,13 @@ f_minloc:
         sw      $t0, -8($fp)            # x = $t0
 
         # linha 9: i = low + 1;
+        lw      $t0, 12($fp)            # valor de low
+        addiu   $sp, $sp, -4
+        sw      $t0, 0($sp)             # empilha o operando esquerdo de +
+        li      $t0, 1                  # constante
+        lw      $t1, 0($sp)             # desempilha o operando esquerdo de +
+        addiu   $sp, $sp, 4
+        add     $t0, $t1, $t0           # +
         sw      $t0, -4($fp)            # i = $t0
 
 f_minloc_fim:
