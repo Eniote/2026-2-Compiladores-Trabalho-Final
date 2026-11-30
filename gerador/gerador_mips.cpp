@@ -90,6 +90,11 @@ private:
                 saida << std::format("{:<40}# int {} (linha {})\n",
                                      rotulo_da_global(declaracao->nome) + ": .word 0",
                                      declaracao->nome, declaracao->linha);
+            } else if (declaracao->declaracao == TipoDeclaracao::Vetor) {
+                saida << std::format("{:<40}# int {}[{}] (linha {})\n",
+                                     std::format("{}: .space {}", rotulo_da_global(declaracao->nome),
+                                                 declaracao->simbolo->tamanho),
+                                     declaracao->nome, declaracao->valor, declaracao->linha);
             }
         }
         saida << "\n";
@@ -226,7 +231,16 @@ private:
                 instrucao("li", std::format("$t0, {}", no->valor), "constante");
                 break;
             case TipoExpressao::Variavel:
-                instrucao("lw", "$t0, " + endereco(*no->simbolo), "valor de " + no->nome);
+                if (no->simbolo->tipo == TipoDado::VetorInteiro) {
+                    // O vetor inteiro só aparece como argumento: passa o endereço, não os valores.
+                    carregar_base_do_vetor("$t0", *no->simbolo);
+                } else {
+                    instrucao("lw", "$t0, " + endereco(*no->simbolo), "valor de " + no->nome);
+                }
+                break;
+            case TipoExpressao::VetorIndexado:
+                gerar_endereco_do_elemento(no);
+                instrucao("lw", "$t0, 0($t0)", "valor de " + no->nome + "[índice]");
                 break;
             case TipoExpressao::Operacao:
                 gerar_operacao(no);
@@ -236,8 +250,6 @@ private:
                 break;
             case TipoExpressao::Chamada:
                 gerar_chamada(no);
-                break;
-            default:
                 break;
         }
     }
@@ -282,10 +294,44 @@ private:
     // "v = e": calcula e, guarda em v e deixa o valor em $t0 (a atribuição também é expressão).
     void gerar_atribuicao(const NoArvore* no) {
         const NoArvore* destino = no->filho[0];
-        gerar_expressao(no->filho[1]);
-        if (destino->expressao == TipoExpressao::Variavel) {
-            instrucao("sw", "$t0, " + endereco(*destino->simbolo), destino->nome + " = $t0");
+        if (destino->expressao == TipoExpressao::VetorIndexado) {
+            // "a[i] = e": o endereço de a[i] espera na pilha enquanto e é calculado.
+            gerar_endereco_do_elemento(destino);
+            empilhar("$t0", "o endereço de " + destino->nome + "[...]");
+            gerar_expressao(no->filho[1]);
+            desempilhar("$t1", "o endereço de " + destino->nome + "[...]");
+            instrucao("sw", "$t0, 0($t1)", destino->nome + "[...] = $t0");
+            return;
         }
+        gerar_expressao(no->filho[1]);
+        instrucao("sw", "$t0, " + endereco(*destino->simbolo), destino->nome + " = $t0");
+    }
+
+    // Coloca em registrador o endereço do elemento 0 do vetor.
+    void carregar_base_do_vetor(const std::string& registrador, const Simbolo& vetor) {
+        switch (vetor.armazenamento) {
+            case Armazenamento::Global:
+                instrucao("la", registrador + ", " + rotulo_da_global(vetor.nome), "endereço de " + vetor.nome);
+                break;
+            case Armazenamento::Local:
+                instrucao("addiu", std::format("{}, $fp, -{}", registrador, vetor.deslocamento + vetor.tamanho),
+                          "endereço de " + vetor.nome);
+                break;
+            case Armazenamento::Parametro:
+                // Parâmetro vetor guarda o endereço do vetor de quem chamou (passagem por referência).
+                instrucao("lw", registrador + ", " + endereco(vetor), "endereço guardado em " + vetor.nome);
+                break;
+            case Armazenamento::Nenhum:
+                break;
+        }
+    }
+
+    // a[i]: deixa em $t0 o endereço base + i * 4.
+    void gerar_endereco_do_elemento(const NoArvore* no) {
+        gerar_expressao(no->filho[0]);
+        instrucao("sll", "$t0, $t0, 2", "índice * 4 (cada int tem 4 bytes)");
+        carregar_base_do_vetor("$t1", *no->simbolo);
+        instrucao("add", "$t0, $t1, $t0", "endereço de " + no->nome + "[índice]");
     }
 
     // f(e1, ..., en): reserva 4n bytes, grava cada argumento na sua posição (da esquerda para a direita),

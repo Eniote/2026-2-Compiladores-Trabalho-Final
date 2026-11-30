@@ -2,6 +2,7 @@
 # Para executar: java -jar Mars4_5.jar nc ordenacao.asm
 
         .data
+g_x: .space 40                          # int x[10] (linha 3)
 
         .text
 inicio:
@@ -23,6 +24,11 @@ f_minloc:
         sw      $t0, -12($fp)           # k = $t0
 
         # linha 8: x = a[low];
+        lw      $t0, 12($fp)            # valor de low
+        sll     $t0, $t0, 2             # índice * 4 (cada int tem 4 bytes)
+        lw      $t1, 8($fp)             # endereço guardado em a
+        add     $t0, $t1, $t0           # endereço de a[índice]
+        lw      $t0, 0($t0)             # valor de a[índice]
         sw      $t0, -8($fp)            # x = $t0
 
         # linha 9: i = low + 1;
@@ -47,6 +53,11 @@ L_enquanto_1:
         beq     $t0, $zero, L_fim_enquanto_1 # condição falsa: sai do laço
 
         # linha 11: {   if (a[i] < x)
+        lw      $t0, -4($fp)            # valor de i
+        sll     $t0, $t0, 2             # índice * 4 (cada int tem 4 bytes)
+        lw      $t1, 8($fp)             # endereço guardado em a
+        add     $t0, $t1, $t0           # endereço de a[índice]
+        lw      $t0, 0($t0)             # valor de a[índice]
         addiu   $sp, $sp, -4
         sw      $t0, 0($sp)             # empilha o operando esquerdo de <
         lw      $t0, -8($fp)            # valor de x
@@ -56,6 +67,11 @@ L_enquanto_1:
         beq     $t0, $zero, L_fim_se_2  # condição falsa: pula o então
 
         # linha 12: {   x = a[i];
+        lw      $t0, -4($fp)            # valor de i
+        sll     $t0, $t0, 2             # índice * 4 (cada int tem 4 bytes)
+        lw      $t1, 8($fp)             # endereço guardado em a
+        add     $t0, $t1, $t0           # endereço de a[índice]
+        lw      $t0, 0($t0)             # valor de a[índice]
         sw      $t0, -8($fp)            # x = $t0
 
         # linha 13: k = i; }
@@ -120,7 +136,7 @@ L_enquanto_3:
 
         # linha 24: k = minloc(a, i, high);
         addiu   $sp, $sp, -12           # espaço para os argumentos de minloc
-        lw      $t0, 8($fp)             # valor de a
+        lw      $t0, 8($fp)             # endereço guardado em a
         sw      $t0, 0($sp)             # 1º argumento
         lw      $t0, -4($fp)            # valor de i
         sw      $t0, 4($sp)             # 2º argumento
@@ -132,12 +148,40 @@ L_enquanto_3:
         sw      $t0, -8($fp)            # k = $t0
 
         # linha 25: t = a[k];
+        lw      $t0, -8($fp)            # valor de k
+        sll     $t0, $t0, 2             # índice * 4 (cada int tem 4 bytes)
+        lw      $t1, 8($fp)             # endereço guardado em a
+        add     $t0, $t1, $t0           # endereço de a[índice]
+        lw      $t0, 0($t0)             # valor de a[índice]
         sw      $t0, -12($fp)           # t = $t0
 
         # linha 26: a[k] = a[i];
+        lw      $t0, -8($fp)            # valor de k
+        sll     $t0, $t0, 2             # índice * 4 (cada int tem 4 bytes)
+        lw      $t1, 8($fp)             # endereço guardado em a
+        add     $t0, $t1, $t0           # endereço de a[índice]
+        addiu   $sp, $sp, -4
+        sw      $t0, 0($sp)             # empilha o endereço de a[...]
+        lw      $t0, -4($fp)            # valor de i
+        sll     $t0, $t0, 2             # índice * 4 (cada int tem 4 bytes)
+        lw      $t1, 8($fp)             # endereço guardado em a
+        add     $t0, $t1, $t0           # endereço de a[índice]
+        lw      $t0, 0($t0)             # valor de a[índice]
+        lw      $t1, 0($sp)             # desempilha o endereço de a[...]
+        addiu   $sp, $sp, 4
+        sw      $t0, 0($t1)             # a[...] = $t0
 
         # linha 27: a[i] = t;
+        lw      $t0, -4($fp)            # valor de i
+        sll     $t0, $t0, 2             # índice * 4 (cada int tem 4 bytes)
+        lw      $t1, 8($fp)             # endereço guardado em a
+        add     $t0, $t1, $t0           # endereço de a[índice]
+        addiu   $sp, $sp, -4
+        sw      $t0, 0($sp)             # empilha o endereço de a[...]
         lw      $t0, -12($fp)           # valor de t
+        lw      $t1, 0($sp)             # desempilha o endereço de a[...]
+        addiu   $sp, $sp, 4
+        sw      $t0, 0($t1)             # a[...] = $t0
 
         # linha 28: i = i + 1;
         lw      $t0, -4($fp)            # valor de i
@@ -184,9 +228,18 @@ L_enquanto_4:
         beq     $t0, $zero, L_fim_enquanto_4 # condição falsa: sai do laço
 
         # linha 36: {   x[i] = input();
+        lw      $t0, -4($fp)            # valor de i
+        sll     $t0, $t0, 2             # índice * 4 (cada int tem 4 bytes)
+        la      $t1, g_x                # endereço de x
+        add     $t0, $t1, $t0           # endereço de x[índice]
+        addiu   $sp, $sp, -4
+        sw      $t0, 0($sp)             # empilha o endereço de x[...]
         li      $v0, 5                  # syscall 5: lê um inteiro
         syscall
         move    $t0, $v0                # valor lido
+        lw      $t1, 0($sp)             # desempilha o endereço de x[...]
+        addiu   $sp, $sp, 4
+        sw      $t0, 0($t1)             # x[...] = $t0
 
         # linha 37: i = i + 1; }
         lw      $t0, -4($fp)            # valor de i
@@ -202,7 +255,7 @@ L_fim_enquanto_4:
 
         # linha 38: sort(x, 0, 10);
         addiu   $sp, $sp, -12           # espaço para os argumentos de sort
-        lw      $t0, g_x                # valor de x
+        la      $t0, g_x                # endereço de x
         sw      $t0, 0($sp)             # 1º argumento
         li      $t0, 0                  # constante
         sw      $t0, 4($sp)             # 2º argumento
@@ -228,6 +281,11 @@ L_enquanto_5:
         beq     $t0, $zero, L_fim_enquanto_5 # condição falsa: sai do laço
 
         # linha 41: {   output(x[i]);
+        lw      $t0, -4($fp)            # valor de i
+        sll     $t0, $t0, 2             # índice * 4 (cada int tem 4 bytes)
+        la      $t1, g_x                # endereço de x
+        add     $t0, $t1, $t0           # endereço de x[índice]
+        lw      $t0, 0($t0)             # valor de x[índice]
         move    $a0, $t0                # valor a escrever
         li      $v0, 1                  # syscall 1: escreve um inteiro
         syscall
