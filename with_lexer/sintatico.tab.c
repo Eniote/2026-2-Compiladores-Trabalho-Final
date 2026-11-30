@@ -67,17 +67,20 @@
 
 
 /* First part of user prologue.  */
-#line 1 "sintatico.y"
+#line 5 "sintatico.y"
 
 #include <stdio.h>
 #include <stdlib.h>
 #include "myscanner.h"
 #include "config.h"
+#include "ast.h"
 
 extern int yylex();
 void yyerror(const char *s);
 
-#line 81 "sintatico.tab.c"
+ASTNode *ast_root = NULL; /* Raiz da AST consumida pelo analisador semântico */
+
+#line 84 "sintatico.tab.c"
 
 # ifndef YY_CAST
 #  ifdef __cplusplus
@@ -551,15 +554,15 @@ static const yytype_int8 yytranslate[] =
 
 #if YYDEBUG
 /* YYRLINE[YYN] -- Source line where rule number YYN was defined.  */
-static const yytype_uint8 yyrline[] =
+static const yytype_int16 yyrline[] =
 {
-       0,    26,    26,    30,    31,    35,    36,    40,    41,    45,
-      46,    50,    54,    55,    59,    60,    64,    65,    69,    73,
-      74,    78,    79,    83,    84,    85,    86,    87,    91,    92,
-      96,    97,   101,   105,   106,   110,   111,   115,   116,   120,
-     121,   125,   125,   125,   125,   125,   125,   129,   130,   134,
-     134,   138,   139,   143,   143,   147,   148,   149,   150,   154,
-     158,   159,   163,   164
+       0,    51,    51,    55,    56,    60,    61,    65,    70,    79,
+      80,    84,    94,    95,    99,   100,   104,   109,   117,   125,
+     126,   130,   131,   135,   136,   137,   138,   139,   143,   144,
+     148,   153,   162,   170,   173,   180,   185,   189,   193,   201,
+     207,   211,   212,   213,   214,   215,   216,   220,   226,   230,
+     231,   235,   241,   245,   246,   250,   251,   252,   253,   260,
+     268,   269,   273,   274
 };
 #endif
 
@@ -1190,8 +1193,458 @@ yyreduce:
   YY_REDUCE_PRINT (yyn);
   switch (yyn)
     {
+  case 2: /* program: declaration_list  */
+#line 51 "sintatico.y"
+                     { ast_root = (yyvsp[0].node); (yyval.node) = (yyvsp[0].node); }
+#line 1200 "sintatico.tab.c"
+    break;
 
-#line 1195 "sintatico.tab.c"
+  case 3: /* declaration_list: declaration_list declaration  */
+#line 55 "sintatico.y"
+                                 { (yyval.node) = appendSibling((yyvsp[-1].node), (yyvsp[0].node)); }
+#line 1206 "sintatico.tab.c"
+    break;
+
+  case 4: /* declaration_list: declaration  */
+#line 56 "sintatico.y"
+                                 { (yyval.node) = (yyvsp[0].node); }
+#line 1212 "sintatico.tab.c"
+    break;
+
+  case 5: /* declaration: var_declaration  */
+#line 60 "sintatico.y"
+                      { (yyval.node) = (yyvsp[0].node); }
+#line 1218 "sintatico.tab.c"
+    break;
+
+  case 6: /* declaration: fun_declaration  */
+#line 61 "sintatico.y"
+                      { (yyval.node) = (yyvsp[0].node); }
+#line 1224 "sintatico.tab.c"
+    break;
+
+  case 7: /* var_declaration: type_specifier T_ID ';'  */
+#line 65 "sintatico.y"
+                            {
+        (yyval.node) = newDeclNode(VAR_DECL_K);
+        (yyval.node)->type = (yyvsp[-2].type);
+        (yyval.node)->name = (yyvsp[-1].str);
+    }
+#line 1234 "sintatico.tab.c"
+    break;
+
+  case 8: /* var_declaration: type_specifier T_ID '[' T_NUM ']' ';'  */
+#line 70 "sintatico.y"
+                                            {
+        (yyval.node) = newDeclNode(ARRAY_DECL_K);
+        (yyval.node)->type = (yyvsp[-5].type);
+        (yyval.node)->name = (yyvsp[-4].str);
+        (yyval.node)->val = (yyvsp[-2].num);
+    }
+#line 1245 "sintatico.tab.c"
+    break;
+
+  case 9: /* type_specifier: T_INT  */
+#line 79 "sintatico.y"
+             { (yyval.type) = INT_TYPE; }
+#line 1251 "sintatico.tab.c"
+    break;
+
+  case 10: /* type_specifier: T_VOID  */
+#line 80 "sintatico.y"
+             { (yyval.type) = VOID_TYPE; }
+#line 1257 "sintatico.tab.c"
+    break;
+
+  case 11: /* fun_declaration: type_specifier T_ID '(' params ')' compound_stmt  */
+#line 84 "sintatico.y"
+                                                     {
+        (yyval.node) = newDeclNode(FUN_DECL_K);
+        (yyval.node)->type = (yyvsp[-5].type);
+        (yyval.node)->name = (yyvsp[-4].str);
+        (yyval.node)->child[0] = (yyvsp[-2].node);
+        (yyval.node)->child[1] = (yyvsp[0].node);
+    }
+#line 1269 "sintatico.tab.c"
+    break;
+
+  case 12: /* params: param_list  */
+#line 94 "sintatico.y"
+               { (yyval.node) = (yyvsp[0].node); }
+#line 1275 "sintatico.tab.c"
+    break;
+
+  case 13: /* params: T_VOID  */
+#line 95 "sintatico.y"
+               { (yyval.node) = NULL; }
+#line 1281 "sintatico.tab.c"
+    break;
+
+  case 14: /* param_list: param_list ',' param  */
+#line 99 "sintatico.y"
+                         { (yyval.node) = appendSibling((yyvsp[-2].node), (yyvsp[0].node)); }
+#line 1287 "sintatico.tab.c"
+    break;
+
+  case 15: /* param_list: param  */
+#line 100 "sintatico.y"
+                         { (yyval.node) = (yyvsp[0].node); }
+#line 1293 "sintatico.tab.c"
+    break;
+
+  case 16: /* param: type_specifier T_ID  */
+#line 104 "sintatico.y"
+                        {
+        (yyval.node) = newDeclNode(PARAM_K);
+        (yyval.node)->type = (yyvsp[-1].type);
+        (yyval.node)->name = (yyvsp[0].str);
+    }
+#line 1303 "sintatico.tab.c"
+    break;
+
+  case 17: /* param: type_specifier T_ID '[' ']'  */
+#line 109 "sintatico.y"
+                                  {
+        (yyval.node) = newDeclNode(ARRAY_PARAM_K);
+        (yyval.node)->type = (yyvsp[-3].type);
+        (yyval.node)->name = (yyvsp[-2].str);
+    }
+#line 1313 "sintatico.tab.c"
+    break;
+
+  case 18: /* compound_stmt: '{' local_declarations statement_list '}'  */
+#line 117 "sintatico.y"
+                                              {
+        (yyval.node) = newStmtNode(COMPOUND_K);
+        (yyval.node)->child[0] = (yyvsp[-2].node);
+        (yyval.node)->child[1] = (yyvsp[-1].node);
+    }
+#line 1323 "sintatico.tab.c"
+    break;
+
+  case 19: /* local_declarations: local_declarations var_declaration  */
+#line 125 "sintatico.y"
+                                       { (yyval.node) = appendSibling((yyvsp[-1].node), (yyvsp[0].node)); }
+#line 1329 "sintatico.tab.c"
+    break;
+
+  case 20: /* local_declarations: %empty  */
+#line 126 "sintatico.y"
+                                       { (yyval.node) = NULL; }
+#line 1335 "sintatico.tab.c"
+    break;
+
+  case 21: /* statement_list: statement_list statement  */
+#line 130 "sintatico.y"
+                             { (yyval.node) = appendSibling((yyvsp[-1].node), (yyvsp[0].node)); }
+#line 1341 "sintatico.tab.c"
+    break;
+
+  case 22: /* statement_list: %empty  */
+#line 131 "sintatico.y"
+                             { (yyval.node) = NULL; }
+#line 1347 "sintatico.tab.c"
+    break;
+
+  case 23: /* statement: expression_stmt  */
+#line 135 "sintatico.y"
+                     { (yyval.node) = (yyvsp[0].node); }
+#line 1353 "sintatico.tab.c"
+    break;
+
+  case 24: /* statement: compound_stmt  */
+#line 136 "sintatico.y"
+                     { (yyval.node) = (yyvsp[0].node); }
+#line 1359 "sintatico.tab.c"
+    break;
+
+  case 25: /* statement: selection_stmt  */
+#line 137 "sintatico.y"
+                     { (yyval.node) = (yyvsp[0].node); }
+#line 1365 "sintatico.tab.c"
+    break;
+
+  case 26: /* statement: iteration_stmt  */
+#line 138 "sintatico.y"
+                     { (yyval.node) = (yyvsp[0].node); }
+#line 1371 "sintatico.tab.c"
+    break;
+
+  case 27: /* statement: return_stmt  */
+#line 139 "sintatico.y"
+                     { (yyval.node) = (yyvsp[0].node); }
+#line 1377 "sintatico.tab.c"
+    break;
+
+  case 28: /* expression_stmt: expression ';'  */
+#line 143 "sintatico.y"
+                   { (yyval.node) = (yyvsp[-1].node); }
+#line 1383 "sintatico.tab.c"
+    break;
+
+  case 29: /* expression_stmt: ';'  */
+#line 144 "sintatico.y"
+                   { (yyval.node) = NULL; }
+#line 1389 "sintatico.tab.c"
+    break;
+
+  case 30: /* selection_stmt: T_IF '(' expression ')' statement  */
+#line 148 "sintatico.y"
+                                                            {
+        (yyval.node) = newStmtNode(IF_K);
+        (yyval.node)->child[0] = (yyvsp[-2].node);
+        (yyval.node)->child[1] = (yyvsp[0].node);
+    }
+#line 1399 "sintatico.tab.c"
+    break;
+
+  case 31: /* selection_stmt: T_IF '(' expression ')' statement T_ELSE statement  */
+#line 153 "sintatico.y"
+                                                         {
+        (yyval.node) = newStmtNode(IF_K);
+        (yyval.node)->child[0] = (yyvsp[-4].node);
+        (yyval.node)->child[1] = (yyvsp[-2].node);
+        (yyval.node)->child[2] = (yyvsp[0].node);
+    }
+#line 1410 "sintatico.tab.c"
+    break;
+
+  case 32: /* iteration_stmt: T_WHILE '(' expression ')' statement  */
+#line 162 "sintatico.y"
+                                         {
+        (yyval.node) = newStmtNode(WHILE_K);
+        (yyval.node)->child[0] = (yyvsp[-2].node);
+        (yyval.node)->child[1] = (yyvsp[0].node);
+    }
+#line 1420 "sintatico.tab.c"
+    break;
+
+  case 33: /* return_stmt: T_RETURN ';'  */
+#line 170 "sintatico.y"
+                 {
+        (yyval.node) = newStmtNode(RETURN_K);
+    }
+#line 1428 "sintatico.tab.c"
+    break;
+
+  case 34: /* return_stmt: T_RETURN expression ';'  */
+#line 173 "sintatico.y"
+                              {
+        (yyval.node) = newStmtNode(RETURN_K);
+        (yyval.node)->child[0] = (yyvsp[-1].node);
+    }
+#line 1437 "sintatico.tab.c"
+    break;
+
+  case 35: /* expression: var '=' expression  */
+#line 180 "sintatico.y"
+                       {
+        (yyval.node) = newExpNode(ASSIGN_K);
+        (yyval.node)->child[0] = (yyvsp[-2].node);
+        (yyval.node)->child[1] = (yyvsp[0].node);
+    }
+#line 1447 "sintatico.tab.c"
+    break;
+
+  case 36: /* expression: simple_expression  */
+#line 185 "sintatico.y"
+                        { (yyval.node) = (yyvsp[0].node); }
+#line 1453 "sintatico.tab.c"
+    break;
+
+  case 37: /* var: T_ID  */
+#line 189 "sintatico.y"
+         {
+        (yyval.node) = newExpNode(ID_K);
+        (yyval.node)->name = (yyvsp[0].str);
+    }
+#line 1462 "sintatico.tab.c"
+    break;
+
+  case 38: /* var: T_ID '[' expression ']'  */
+#line 193 "sintatico.y"
+                              {
+        (yyval.node) = newExpNode(ARRAY_ACCESS_K);
+        (yyval.node)->name = (yyvsp[-3].str);
+        (yyval.node)->child[0] = (yyvsp[-1].node);
+    }
+#line 1472 "sintatico.tab.c"
+    break;
+
+  case 39: /* simple_expression: additive_expression relop additive_expression  */
+#line 201 "sintatico.y"
+                                                  {
+        (yyval.node) = newExpNode(OP_K);
+        (yyval.node)->op = (yyvsp[-1].op);
+        (yyval.node)->child[0] = (yyvsp[-2].node);
+        (yyval.node)->child[1] = (yyvsp[0].node);
+    }
+#line 1483 "sintatico.tab.c"
+    break;
+
+  case 40: /* simple_expression: additive_expression  */
+#line 207 "sintatico.y"
+                          { (yyval.node) = (yyvsp[0].node); }
+#line 1489 "sintatico.tab.c"
+    break;
+
+  case 41: /* relop: T_LTE  */
+#line 211 "sintatico.y"
+            { (yyval.op) = T_LTE; }
+#line 1495 "sintatico.tab.c"
+    break;
+
+  case 42: /* relop: '<'  */
+#line 212 "sintatico.y"
+            { (yyval.op) = '<'; }
+#line 1501 "sintatico.tab.c"
+    break;
+
+  case 43: /* relop: '>'  */
+#line 213 "sintatico.y"
+            { (yyval.op) = '>'; }
+#line 1507 "sintatico.tab.c"
+    break;
+
+  case 44: /* relop: T_GTE  */
+#line 214 "sintatico.y"
+            { (yyval.op) = T_GTE; }
+#line 1513 "sintatico.tab.c"
+    break;
+
+  case 45: /* relop: T_EQ  */
+#line 215 "sintatico.y"
+            { (yyval.op) = T_EQ; }
+#line 1519 "sintatico.tab.c"
+    break;
+
+  case 46: /* relop: T_NEQ  */
+#line 216 "sintatico.y"
+            { (yyval.op) = T_NEQ; }
+#line 1525 "sintatico.tab.c"
+    break;
+
+  case 47: /* additive_expression: additive_expression addop term  */
+#line 220 "sintatico.y"
+                                   {
+        (yyval.node) = newExpNode(OP_K);
+        (yyval.node)->op = (yyvsp[-1].op);
+        (yyval.node)->child[0] = (yyvsp[-2].node);
+        (yyval.node)->child[1] = (yyvsp[0].node);
+    }
+#line 1536 "sintatico.tab.c"
+    break;
+
+  case 48: /* additive_expression: term  */
+#line 226 "sintatico.y"
+           { (yyval.node) = (yyvsp[0].node); }
+#line 1542 "sintatico.tab.c"
+    break;
+
+  case 49: /* addop: '+'  */
+#line 230 "sintatico.y"
+          { (yyval.op) = '+'; }
+#line 1548 "sintatico.tab.c"
+    break;
+
+  case 50: /* addop: '-'  */
+#line 231 "sintatico.y"
+          { (yyval.op) = '-'; }
+#line 1554 "sintatico.tab.c"
+    break;
+
+  case 51: /* term: term mulop factor  */
+#line 235 "sintatico.y"
+                      {
+        (yyval.node) = newExpNode(OP_K);
+        (yyval.node)->op = (yyvsp[-1].op);
+        (yyval.node)->child[0] = (yyvsp[-2].node);
+        (yyval.node)->child[1] = (yyvsp[0].node);
+    }
+#line 1565 "sintatico.tab.c"
+    break;
+
+  case 52: /* term: factor  */
+#line 241 "sintatico.y"
+             { (yyval.node) = (yyvsp[0].node); }
+#line 1571 "sintatico.tab.c"
+    break;
+
+  case 53: /* mulop: '*'  */
+#line 245 "sintatico.y"
+          { (yyval.op) = '*'; }
+#line 1577 "sintatico.tab.c"
+    break;
+
+  case 54: /* mulop: '/'  */
+#line 246 "sintatico.y"
+          { (yyval.op) = '/'; }
+#line 1583 "sintatico.tab.c"
+    break;
+
+  case 55: /* factor: '(' expression ')'  */
+#line 250 "sintatico.y"
+                       { (yyval.node) = (yyvsp[-1].node); }
+#line 1589 "sintatico.tab.c"
+    break;
+
+  case 56: /* factor: var  */
+#line 251 "sintatico.y"
+                       { (yyval.node) = (yyvsp[0].node); }
+#line 1595 "sintatico.tab.c"
+    break;
+
+  case 57: /* factor: call  */
+#line 252 "sintatico.y"
+                       { (yyval.node) = (yyvsp[0].node); }
+#line 1601 "sintatico.tab.c"
+    break;
+
+  case 58: /* factor: T_NUM  */
+#line 253 "sintatico.y"
+            {
+        (yyval.node) = newExpNode(CONST_K);
+        (yyval.node)->val = (yyvsp[0].num);
+    }
+#line 1610 "sintatico.tab.c"
+    break;
+
+  case 59: /* call: T_ID '(' args ')'  */
+#line 260 "sintatico.y"
+                      {
+        (yyval.node) = newExpNode(CALL_K);
+        (yyval.node)->name = (yyvsp[-3].str);
+        (yyval.node)->child[0] = (yyvsp[-1].node);
+    }
+#line 1620 "sintatico.tab.c"
+    break;
+
+  case 60: /* args: arg_list  */
+#line 268 "sintatico.y"
+                  { (yyval.node) = (yyvsp[0].node); }
+#line 1626 "sintatico.tab.c"
+    break;
+
+  case 61: /* args: %empty  */
+#line 269 "sintatico.y"
+                  { (yyval.node) = NULL; }
+#line 1632 "sintatico.tab.c"
+    break;
+
+  case 62: /* arg_list: arg_list ',' expression  */
+#line 273 "sintatico.y"
+                            { (yyval.node) = appendSibling((yyvsp[-2].node), (yyvsp[0].node)); }
+#line 1638 "sintatico.tab.c"
+    break;
+
+  case 63: /* arg_list: expression  */
+#line 274 "sintatico.y"
+                            { (yyval.node) = (yyvsp[0].node); }
+#line 1644 "sintatico.tab.c"
+    break;
+
+
+#line 1648 "sintatico.tab.c"
 
       default: break;
     }
@@ -1384,19 +1837,18 @@ yyreturnlab:
   return yyresult;
 }
 
-#line 167 "sintatico.y"
+#line 277 "sintatico.y"
 
 
-/* Função chamada quando ocorre um erro de sintaxe */
 void yyerror(const char *s) {
     fprintf(stderr, "Erro sintático: %s\n", s);
 }
 
-/* Função principal (Main) */
 int main(void) {
-    printf("Digite o código em C- (Pressione Ctrl+D no Linux ou Ctrl+Z no Windows para finalizar):\n");
+    printf("Digite o código em C- (Ctrl+D no Linux / Ctrl+Z no Windows para finalizar):\n");
     if (yyparse() == 0) {
-        printf("\nAnálise sintática concluída com sucesso! O código é válido em C-.\n");
+        printf("\nÁrvore Sintática Abstrata (AST) gerada:\n\n");
+        printAST(ast_root, 0);
     }
     return 0;
 }

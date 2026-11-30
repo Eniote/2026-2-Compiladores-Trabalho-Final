@@ -44,6 +44,12 @@
 #if YYDEBUG
 extern int yydebug;
 #endif
+/* "%code requires" blocks.  */
+#line 1 "sintatico.y"
+
+    #include "ast.h"
+
+#line 53 "sintatico.tab.h"
 
 /* Token kinds.  */
 #ifndef YYTOKENTYPE
@@ -73,7 +79,20 @@ extern int yydebug;
 
 /* Value type.  */
 #if ! defined YYSTYPE && ! defined YYSTYPE_IS_DECLARED
-typedef int YYSTYPE;
+union YYSTYPE
+{
+#line 19 "sintatico.y"
+
+    ASTNode *node;
+    char *str;
+    int num;
+    int op;
+    ExpType type;
+
+#line 93 "sintatico.tab.h"
+
+};
+typedef union YYSTYPE YYSTYPE;
 # define YYSTYPE_IS_TRIVIAL 1
 # define YYSTYPE_IS_DECLARED 1
 #endif

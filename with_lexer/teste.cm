@@ -1,0 +1,44 @@
+/* Exemplo em C-Minus para testar o analisador sintatico e a AST */
+
+int vet[5];
+
+int somarVetor(int a[], int n) {
+    int i;
+    int total;
+
+    i = 0;
+    total = 0;
+
+    while (i < n) {
+        total = total + a[i];
+        i = i + 1;
+    }
+
+    return total;
+}
+
+int maior(int x, int y) {
+    if (x >= y) {
+        return x;
+    } else {
+        return y;
+    }
+}
+
+void main(void) {
+    int resultado;
+    int max;
+
+    vet[0] = 10;
+    vet[1] = 20;
+    vet[2] = 30;
+    vet[3] = 40;
+    vet[4] = 50;
+
+    resultado = somarVetor(vet, 5);
+    max = maior(resultado, 100);
+
+    if (max != 100) {
+        vet[0] = max / 2 * 3 - 1;
+    }
+}
