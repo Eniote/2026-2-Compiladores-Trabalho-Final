@@ -229,6 +229,11 @@ L_enquanto_4:
 
         # linha 36: {   x[i] = input();
         lw      $t0, -4($fp)            # valor de i
+        li      $a1, 36                 # linha do C-, para a mensagem de erro
+        li      $a2, 10                 # elementos de x
+        la      $a3, nome_x             # nome do vetor, para a mensagem de erro
+        bltz    $t0, erro_indice_fora_do_vetor # índice < 0
+        bge     $t0, $a2, erro_indice_fora_do_vetor # índice >= elementos
         sll     $t0, $t0, 2             # índice * 4 (cada int tem 4 bytes)
         la      $t1, g_x                # endereço de x
         add     $t0, $t1, $t0           # endereço de x[índice]
@@ -282,6 +287,11 @@ L_enquanto_5:
 
         # linha 41: {   output(x[i]);
         lw      $t0, -4($fp)            # valor de i
+        li      $a1, 41                 # linha do C-, para a mensagem de erro
+        li      $a2, 10                 # elementos de x
+        la      $a3, nome_x             # nome do vetor, para a mensagem de erro
+        bltz    $t0, erro_indice_fora_do_vetor # índice < 0
+        bge     $t0, $a2, erro_indice_fora_do_vetor # índice >= elementos
         sll     $t0, $t0, 2             # índice * 4 (cada int tem 4 bytes)
         la      $t1, g_x                # endereço de x
         add     $t0, $t1, $t0           # endereço de x[índice]
@@ -312,3 +322,49 @@ f_main_fim:
         lw      $ra, 4($sp)             # restaura o endereço de retorno
         addiu   $sp, $sp, 8             # libera $ra e $fp antigo
         jr      $ra                     # volta para quem chamou
+
+# ---- erros em tempo de execução ----
+        .data
+msg_erro_na_linha: .asciiz "Erro na linha "
+msg_acesso: .asciiz ": acesso a "
+msg_abre_colchete: .asciiz "["
+msg_fora_do_vetor: .asciiz "], fora dos limites do vetor (de 0 a "
+msg_fecha_parentese: .asciiz ")\n"
+nome_x: .asciiz "x"
+        .text
+
+# índice fora do vetor; $t0 = índice, $a1 = linha, $a2 = elementos, $a3 = nome
+erro_indice_fora_do_vetor:
+        move    $t1, $t0                # guarda o índice ($a0 é usado pelas syscalls)
+        la      $a0, msg_erro_na_linha
+        li      $v0, 4                  # syscall 4: escreve um texto
+        syscall
+        move    $a0, $a1
+        li      $v0, 1                  # syscall 1: escreve um inteiro
+        syscall
+        la      $a0, msg_acesso
+        li      $v0, 4                  # syscall 4: escreve um texto
+        syscall
+        move    $a0, $a3
+        li      $v0, 4                  # syscall 4: escreve um texto
+        syscall
+        la      $a0, msg_abre_colchete
+        li      $v0, 4                  # syscall 4: escreve um texto
+        syscall
+        move    $a0, $t1
+        li      $v0, 1                  # syscall 1: escreve um inteiro
+        syscall
+        la      $a0, msg_fora_do_vetor
+        li      $v0, 4                  # syscall 4: escreve um texto
+        syscall
+        addi    $t1, $a2, -1            # último índice válido
+        move    $a0, $t1
+        li      $v0, 1                  # syscall 1: escreve um inteiro
+        syscall
+        la      $a0, msg_fecha_parentese
+        li      $v0, 4                  # syscall 4: escreve um texto
+        syscall
+encerrar_com_erro:
+        li      $a0, 1                  # código de saída 1: o programa terminou com erro
+        li      $v0, 17                 # syscall 17: encerra com código
+        syscall

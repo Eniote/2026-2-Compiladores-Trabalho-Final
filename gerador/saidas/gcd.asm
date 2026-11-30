@@ -45,6 +45,8 @@ L_senao_1:
         lw      $t0, 12($fp)            # valor de v
         lw      $t1, 0($sp)             # desempilha o operando esquerdo de /
         addiu   $sp, $sp, 4
+        li      $a1, 7                  # linha do C-, para a mensagem de erro
+        beq     $t0, $zero, erro_divisao_por_zero # divisor zero: encerra com erro
         div     $t1, $t0                # /: o quociente fica em lo
         mflo    $t0
         addiu   $sp, $sp, -4
@@ -114,3 +116,26 @@ f_main_fim:
         lw      $ra, 4($sp)             # restaura o endereço de retorno
         addiu   $sp, $sp, 8             # libera $ra e $fp antigo
         jr      $ra                     # volta para quem chamou
+
+# ---- erros em tempo de execução ----
+        .data
+msg_erro_na_linha: .asciiz "Erro na linha "
+msg_divisao: .asciiz ": tentativa de dividir por zero\n"
+        .text
+
+# divisão por zero; $a1 = linha
+erro_divisao_por_zero:
+        la      $a0, msg_erro_na_linha
+        li      $v0, 4                  # syscall 4: escreve um texto
+        syscall
+        move    $a0, $a1
+        li      $v0, 1                  # syscall 1: escreve um inteiro
+        syscall
+        la      $a0, msg_divisao
+        li      $v0, 4                  # syscall 4: escreve um texto
+        syscall
+        j       encerrar_com_erro
+encerrar_com_erro:
+        li      $a0, 1                  # código de saída 1: o programa terminou com erro
+        li      $v0, 17                 # syscall 17: encerra com código
+        syscall

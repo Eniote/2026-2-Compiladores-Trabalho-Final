@@ -3,6 +3,7 @@
 #include <filesystem>
 #include <format>
 #include <fstream>
+#include <set>
 
 #include "erros.h"
 #include "tabela_simbolos.h"
@@ -16,6 +17,7 @@ constexpr int TAMANHO_DO_CONTROLE = 8;
 std::string rotulo_da_global(const std::string& nome) { return "g_" + nome; }
 std::string rotulo_da_funcao(const std::string& nome) { return "f_" + nome; }
 std::string rotulo_do_epilogo(const std::string& nome) { return "f_" + nome + "_fim"; }
+std::string rotulo_do_nome(const std::string& nome) { return "nome_" + nome; }
 
 // Endereço de uma variável int: o rótulo na área global, ou relativo ao $fp do quadro atual.
 //   parâmetro: $fp + 8 + deslocamento  (acima do $ra e do $fp antigo)
@@ -44,6 +46,7 @@ public:
                 gerar_funcao(declaracao);
             }
         }
+        gerar_rotinas_de_erro();
     }
 
 private:
@@ -51,6 +54,10 @@ private:
     int ultima_linha_comentada = 0;
     int contador_de_rotulos = 0;
     const Simbolo* funcao_atual = nullptr;  // o return precisa saber para qual epílogo pular
+
+    // O que as rotinas de erro do fim do programa precisam incluir.
+    bool usa_divisao = false;
+    std::set<std::string> vetores_verificados;
 
     // ---- Escrita do assembly ----
 
@@ -254,6 +261,89 @@ private:
         }
     }
 
+    // O índice (em $t0) precisa estar entre 0 e elementos - 1. Só dá para conferir nos vetores declarados:
+    // o parâmetro int a[] recebe só o endereço, sem o tamanho.
+    void gerar_verificacao_do_indice(const NoArvore* no) {
+        const Simbolo& vetor = *no->simbolo;
+        if (vetor.elementos == 0) return;
+        vetores_verificados.insert(vetor.nome);
+        instrucao("li", std::format("$a1, {}", no->linha), "linha do C-, para a mensagem de erro");
+        instrucao("li", std::format("$a2, {}", vetor.elementos), "elementos de " + vetor.nome);
+        instrucao("la", "$a3, " + rotulo_do_nome(vetor.nome), "nome do vetor, para a mensagem de erro");
+        instrucao("bltz", "$t0, erro_indice_fora_do_vetor", "índice < 0");
+        instrucao("bge", "$t0, $a2, erro_indice_fora_do_vetor", "índice >= elementos");
+    }
+
+    // ---- Erros em tempo de execução ----
+
+    // Rotinas que o código acima chama quando encontra um erro: mostram a mensagem e encerram com código 1.
+    // Ficam no fim do programa, num segundo .data/.text, e só aparecem se algum teste precisar delas.
+    // As mensagens são só ASCII porque o MARS imprime cada byte da string como um caractere (acentos saem trocados).
+    void gerar_rotinas_de_erro() {
+        if (!usa_divisao && vetores_verificados.empty()) return;
+
+        saida << "\n# ---- erros em tempo de execução ----\n";
+        saida << "        .data\n";
+        saida << "msg_erro_na_linha: .asciiz \"Erro na linha \"\n";
+        if (usa_divisao) {
+            saida << "msg_divisao: .asciiz \": tentativa de dividir por zero\\n\"\n";
+        }
+        if (!vetores_verificados.empty()) {
+            saida << "msg_acesso: .asciiz \": acesso a \"\n";
+            saida << "msg_abre_colchete: .asciiz \"[\"\n";
+            saida << "msg_fora_do_vetor: .asciiz \"], fora dos limites do vetor (de 0 a \"\n";
+            saida << "msg_fecha_parentese: .asciiz \")\\n\"\n";
+            for (const std::string& nome : vetores_verificados) {
+                saida << std::format("{}: .asciiz \"{}\"\n", rotulo_do_nome(nome), nome);
+            }
+        }
+        saida << "        .text\n";
+
+        if (usa_divisao) {
+            comentario_de_rotina("divisão por zero; $a1 = linha");
+            rotulo("erro_divisao_por_zero");
+            imprimir_texto("msg_erro_na_linha");
+            imprimir_inteiro("$a1");
+            imprimir_texto("msg_divisao");
+            instrucao("j", "encerrar_com_erro");
+        }
+        if (!vetores_verificados.empty()) {
+            comentario_de_rotina("índice fora do vetor; $t0 = índice, $a1 = linha, $a2 = elementos, $a3 = nome");
+            rotulo("erro_indice_fora_do_vetor");
+            instrucao("move", "$t1, $t0", "guarda o índice ($a0 é usado pelas syscalls)");
+            imprimir_texto("msg_erro_na_linha");
+            imprimir_inteiro("$a1");
+            imprimir_texto("msg_acesso");
+            instrucao("move", "$a0, $a3");
+            instrucao("li", "$v0, 4", "syscall 4: escreve um texto");
+            instrucao("syscall");
+            imprimir_texto("msg_abre_colchete");
+            imprimir_inteiro("$t1");
+            imprimir_texto("msg_fora_do_vetor");
+            instrucao("addi", "$t1, $a2, -1", "último índice válido");
+            imprimir_inteiro("$t1");
+            imprimir_texto("msg_fecha_parentese");
+        }
+        rotulo("encerrar_com_erro");
+        instrucao("li", "$a0, 1", "código de saída 1: o programa terminou com erro");
+        instrucao("li", "$v0, 17", "syscall 17: encerra com código");
+        instrucao("syscall");
+    }
+
+    void comentario_de_rotina(const std::string& texto) { saida << "\n# " << texto << "\n"; }
+
+    void imprimir_texto(const std::string& rotulo_do_texto) {
+        instrucao("la", "$a0, " + rotulo_do_texto);
+        instrucao("li", "$v0, 4", "syscall 4: escreve um texto");
+        instrucao("syscall");
+    }
+
+    void imprimir_inteiro(const std::string& registrador) {
+        instrucao("move", "$a0, " + registrador);
+        instrucao("li", "$v0, 1", "syscall 1: escreve um inteiro");
+        instrucao("syscall");
+    }
+
     // Temporários na pilha (como no TINY): guardam um valor enquanto o outro lado da operação é calculado.
     void empilhar(const std::string& registrador, const std::string& o_que) {
         instrucao("addiu", "$sp, $sp, -4");
@@ -279,6 +369,10 @@ private:
             case Operador::Subtracao:     instrucao("sub", "$t0, $t1, $t0", "-"); break;
             case Operador::Multiplicacao: instrucao("mul", "$t0, $t1, $t0", "*"); break;
             case Operador::Divisao:
+                // No MIPS a divisão por zero não para o programa (o resultado fica indefinido), então testamos antes.
+                usa_divisao = true;
+                instrucao("li", std::format("$a1, {}", no->linha), "linha do C-, para a mensagem de erro");
+                instrucao("beq", "$t0, $zero, erro_divisao_por_zero", "divisor zero: encerra com erro");
                 instrucao("div", "$t1, $t0", "/: o quociente fica em lo");
                 instrucao("mflo", "$t0");
                 break;
@@ -329,6 +423,7 @@ private:
     // a[i]: deixa em $t0 o endereço base + i * 4.
     void gerar_endereco_do_elemento(const NoArvore* no) {
         gerar_expressao(no->filho[0]);
+        gerar_verificacao_do_indice(no);
         instrucao("sll", "$t0, $t0, 2", "índice * 4 (cada int tem 4 bytes)");
         carregar_base_do_vetor("$t1", *no->simbolo);
         instrucao("add", "$t0, $t1, $t0", "endereço de " + no->nome + "[índice]");
