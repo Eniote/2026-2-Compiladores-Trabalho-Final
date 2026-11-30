@@ -17,6 +17,19 @@ f_gcd:
         sw      $fp, 0($sp)             # salva o $fp de quem chamou
         move    $fp, $sp                # $fp aponta para o quadro desta função
 
+        # linha 6: if (v == 0) return u;
+        lw      $t0, 12($fp)            # valor de v
+        addiu   $sp, $sp, -4
+        sw      $t0, 0($sp)             # empilha o operando esquerdo de ==
+        li      $t0, 0                  # constante
+        lw      $t1, 0($sp)             # desempilha o operando esquerdo de ==
+        addiu   $sp, $sp, 4
+        seq     $t0, $t1, $t0           # ==
+        beq     $t0, $zero, L_senao_1   # condição falsa: pula o então
+        j       L_fim_se_1              # fim do então: pula o senão
+L_senao_1:
+L_fim_se_1:
+
 f_gcd_fim:
         # epílogo
         move    $sp, $fp                # descarta as locais

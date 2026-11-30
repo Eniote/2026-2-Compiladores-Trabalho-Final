@@ -49,6 +49,7 @@ public:
 private:
     std::ostream& saida;
     int ultima_linha_comentada = 0;
+    int contador_de_rotulos = 0;
 
     // ---- Escrita do assembly ----
 
@@ -58,7 +59,7 @@ private:
         std::string linha = operandos.empty() ? "        " + mnemonico
                                               : std::format("        {:<8}{}", mnemonico, operandos);
         if (!comentario.empty()) {
-            linha = std::format("{:<40}# {}", linha, comentario);
+            linha = std::format("{:<40}# {}", linha + " ", comentario);
         }
         saida << linha << "\n";
     }
@@ -152,10 +153,55 @@ private:
             gerar_expressao(no);
             return;
         }
-        if (no->tipo_no == TipoNo::Comando && no->comando == TipoComando::Composto) {
-            // As declarações do bloco já têm lugar no quadro; só os comandos geram código.
-            gerar_lista_de_comandos(no->filho[1]);
+        switch (no->comando) {
+            case TipoComando::Composto:
+                // As declarações do bloco já têm lugar no quadro; só os comandos geram código.
+                gerar_lista_de_comandos(no->filho[1]);
+                break;
+            case TipoComando::Se:
+                gerar_se(no);
+                break;
+            case TipoComando::Enquanto:
+                gerar_enquanto(no);
+                break;
+            default:
+                break;
         }
+    }
+
+    // if (c) s1 else s2:  c; se c == 0 pula para o senão; s1; pula o senão; senão: s2; fim.
+    // Cada if e cada while ganha um número, para os seus rótulos não se repetirem no programa.
+    void gerar_se(const NoArvore* no) {
+        comentar_linha(no->linha);
+        const int numero = ++contador_de_rotulos;
+        const std::string senao = std::format("L_senao_{}", numero);
+        const std::string fim = std::format("L_fim_se_{}", numero);
+        const bool tem_senao = no->filho[2] != nullptr;
+
+        gerar_expressao(no->filho[0]);
+        instrucao("beq", "$t0, $zero, " + (tem_senao ? senao : fim), "condição falsa: pula o então");
+        gerar_comando(no->filho[1]);
+        if (tem_senao) {
+            instrucao("j", fim, "fim do então: pula o senão");
+            rotulo(senao);
+            gerar_comando(no->filho[2]);
+        }
+        rotulo(fim);
+    }
+
+    // while (c) s:  início: c; se c == 0 sai do laço; s; volta para o início.
+    void gerar_enquanto(const NoArvore* no) {
+        comentar_linha(no->linha);
+        const int numero = ++contador_de_rotulos;
+        const std::string inicio = std::format("L_enquanto_{}", numero);
+        const std::string fim = std::format("L_fim_enquanto_{}", numero);
+
+        rotulo(inicio);
+        gerar_expressao(no->filho[0]);
+        instrucao("beq", "$t0, $zero, " + fim, "condição falsa: sai do laço");
+        gerar_comando(no->filho[1]);
+        instrucao("j", inicio, "volta para testar a condição");
+        rotulo(fim);
     }
 
     // ---- Expressões ----
