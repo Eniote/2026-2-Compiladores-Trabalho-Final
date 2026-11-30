@@ -9,7 +9,11 @@
 
 namespace {
 
+// Bytes do $fp antigo e do $ra, salvos no começo de todo quadro.
+constexpr int TAMANHO_DO_CONTROLE = 8;
+
 std::string rotulo_da_funcao(const std::string& nome) { return "f_" + nome; }
+std::string rotulo_do_epilogo(const std::string& nome) { return "f_" + nome + "_fim"; }
 
 // Percorre a árvore anotada e escreve o assembly; um objeto gera um programa inteiro.
 class GeradorMips {
@@ -70,6 +74,31 @@ private:
         const Simbolo& funcao = *no->simbolo;
         saida << std::format("\n# ---- função {} (linha {}) ----\n", funcao.nome, no->linha);
         rotulo(rotulo_da_funcao(funcao.nome));
+        gerar_prologo(funcao.tamanho_das_locais);
+        rotulo(rotulo_do_epilogo(funcao.nome));
+        gerar_epilogo();
+    }
+
+    // Monta o quadro: salva $ra e o $fp antigo, aponta $fp para eles e reserva as locais.
+    void gerar_prologo(int tamanho_das_locais) {
+        comentario("prólogo");
+        instrucao("addiu", std::format("$sp, $sp, -{}", TAMANHO_DO_CONTROLE), "espaço para $ra e $fp antigo");
+        instrucao("sw", "$ra, 4($sp)", "salva o endereço de retorno");
+        instrucao("sw", "$fp, 0($sp)", "salva o $fp de quem chamou");
+        instrucao("move", "$fp, $sp", "$fp aponta para o quadro desta função");
+        if (tamanho_das_locais > 0) {
+            instrucao("addiu", std::format("$sp, $sp, -{}", tamanho_das_locais),
+                      std::format("reserva {} bytes para as locais", tamanho_das_locais));
+        }
+    }
+
+    // Desfaz o prólogo na ordem inversa e volta para quem chamou.
+    void gerar_epilogo() {
+        comentario("epílogo");
+        instrucao("move", "$sp, $fp", "descarta as locais");
+        instrucao("lw", "$fp, 0($sp)", "restaura o $fp de quem chamou");
+        instrucao("lw", "$ra, 4($sp)", "restaura o endereço de retorno");
+        instrucao("addiu", std::format("$sp, $sp, {}", TAMANHO_DO_CONTROLE), "libera $ra e $fp antigo");
         instrucao("jr", "$ra", "volta para quem chamou");
     }
 };
