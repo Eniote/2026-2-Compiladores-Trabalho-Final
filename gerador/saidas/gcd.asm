@@ -26,8 +26,42 @@ f_gcd:
         addiu   $sp, $sp, 4
         seq     $t0, $t1, $t0           # ==
         beq     $t0, $zero, L_senao_1   # condição falsa: pula o então
+        lw      $t0, 8($fp)             # valor de u
+        move    $v0, $t0                # valor de retorno
+        j       f_gcd_fim               # sai da função
         j       L_fim_se_1              # fim do então: pula o senão
 L_senao_1:
+
+        # linha 7: else return gcd(v, u - u / v * v);
+        addiu   $sp, $sp, -8            # espaço para os argumentos de gcd
+        lw      $t0, 12($fp)            # valor de v
+        sw      $t0, 0($sp)             # 1º argumento
+        lw      $t0, 8($fp)             # valor de u
+        addiu   $sp, $sp, -4
+        sw      $t0, 0($sp)             # empilha o operando esquerdo de -
+        lw      $t0, 8($fp)             # valor de u
+        addiu   $sp, $sp, -4
+        sw      $t0, 0($sp)             # empilha o operando esquerdo de /
+        lw      $t0, 12($fp)            # valor de v
+        lw      $t1, 0($sp)             # desempilha o operando esquerdo de /
+        addiu   $sp, $sp, 4
+        div     $t1, $t0                # /: o quociente fica em lo
+        mflo    $t0
+        addiu   $sp, $sp, -4
+        sw      $t0, 0($sp)             # empilha o operando esquerdo de *
+        lw      $t0, 12($fp)            # valor de v
+        lw      $t1, 0($sp)             # desempilha o operando esquerdo de *
+        addiu   $sp, $sp, 4
+        mul     $t0, $t1, $t0           # *
+        lw      $t1, 0($sp)             # desempilha o operando esquerdo de -
+        addiu   $sp, $sp, 4
+        sub     $t0, $t1, $t0           # -
+        sw      $t0, 4($sp)             # 2º argumento
+        jal     f_gcd                   # chama gcd
+        addiu   $sp, $sp, 8             # descarta os argumentos
+        move    $t0, $v0                # valor devolvido por gcd
+        move    $v0, $t0                # valor de retorno
+        j       f_gcd_fim               # sai da função
 L_fim_se_1:
 
 f_gcd_fim:
@@ -58,6 +92,14 @@ f_main:
         sw      $t0, -8($fp)            # y = $t0
 
         # linha 15: output(gcd(x, y));
+        addiu   $sp, $sp, -8            # espaço para os argumentos de gcd
+        lw      $t0, -4($fp)            # valor de x
+        sw      $t0, 0($sp)             # 1º argumento
+        lw      $t0, -8($fp)            # valor de y
+        sw      $t0, 4($sp)             # 2º argumento
+        jal     f_gcd                   # chama gcd
+        addiu   $sp, $sp, 8             # descarta os argumentos
+        move    $t0, $v0                # valor devolvido por gcd
         move    $a0, $t0                # valor a escrever
         li      $v0, 1                  # syscall 1: escreve um inteiro
         syscall

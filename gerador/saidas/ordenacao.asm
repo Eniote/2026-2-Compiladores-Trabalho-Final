@@ -75,6 +75,11 @@ L_fim_se_2:
         j       L_enquanto_1            # volta para testar a condição
 L_fim_enquanto_1:
 
+        # linha 16: return k;
+        lw      $t0, -12($fp)           # valor de k
+        move    $v0, $t0                # valor de retorno
+        j       f_minloc_fim            # sai da função
+
 f_minloc_fim:
         # epílogo
         move    $sp, $fp                # descarta as locais
@@ -114,6 +119,16 @@ L_enquanto_3:
         beq     $t0, $zero, L_fim_enquanto_3 # condição falsa: sai do laço
 
         # linha 24: k = minloc(a, i, high);
+        addiu   $sp, $sp, -12           # espaço para os argumentos de minloc
+        lw      $t0, 8($fp)             # valor de a
+        sw      $t0, 0($sp)             # 1º argumento
+        lw      $t0, -4($fp)            # valor de i
+        sw      $t0, 4($sp)             # 2º argumento
+        lw      $t0, 16($fp)            # valor de high
+        sw      $t0, 8($sp)             # 3º argumento
+        jal     f_minloc                # chama minloc
+        addiu   $sp, $sp, 12            # descarta os argumentos
+        move    $t0, $v0                # valor devolvido por minloc
         sw      $t0, -8($fp)            # k = $t0
 
         # linha 25: t = a[k];
@@ -186,6 +201,16 @@ L_enquanto_4:
 L_fim_enquanto_4:
 
         # linha 38: sort(x, 0, 10);
+        addiu   $sp, $sp, -12           # espaço para os argumentos de sort
+        lw      $t0, g_x                # valor de x
+        sw      $t0, 0($sp)             # 1º argumento
+        li      $t0, 0                  # constante
+        sw      $t0, 4($sp)             # 2º argumento
+        li      $t0, 10                 # constante
+        sw      $t0, 8($sp)             # 3º argumento
+        jal     f_sort                  # chama sort
+        addiu   $sp, $sp, 12            # descarta os argumentos
+        move    $t0, $v0                # valor devolvido por sort
 
         # linha 39: i = 0;
         li      $t0, 0                  # constante

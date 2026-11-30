@@ -50,6 +50,7 @@ private:
     std::ostream& saida;
     int ultima_linha_comentada = 0;
     int contador_de_rotulos = 0;
+    const Simbolo* funcao_atual = nullptr;  // o return precisa saber para qual epílogo pular
 
     // ---- Escrita do assembly ----
 
@@ -105,6 +106,7 @@ private:
 
     void gerar_funcao(const NoArvore* no) {
         const Simbolo& funcao = *no->simbolo;
+        funcao_atual = &funcao;
         saida << std::format("\n# ---- função {} (linha {}) ----\n", funcao.nome, no->linha);
         rotulo(rotulo_da_funcao(funcao.nome));
         gerar_prologo(funcao.tamanho_das_locais);
@@ -164,9 +166,20 @@ private:
             case TipoComando::Enquanto:
                 gerar_enquanto(no);
                 break;
-            default:
+            case TipoComando::Retorno:
+                gerar_retorno(no);
                 break;
         }
+    }
+
+    // return e;  o valor vai em $v0 e o controle pula para o epílogo da função.
+    void gerar_retorno(const NoArvore* no) {
+        comentar_linha(no->linha);
+        if (no->filho[0] != nullptr) {
+            gerar_expressao(no->filho[0]);
+            instrucao("move", "$v0, $t0", "valor de retorno");
+        }
+        instrucao("j", rotulo_do_epilogo(funcao_atual->nome), "sai da função");
     }
 
     // if (c) s1 else s2:  c; se c == 0 pula para o senão; s1; pula o senão; senão: s2; fim.
@@ -275,10 +288,33 @@ private:
         }
     }
 
+    // f(e1, ..., en): reserva 4n bytes, grava cada argumento na sua posição (da esquerda para a direita),
+    // chama f e descarta os argumentos. O 1º argumento fica no endereço mais baixo, onde f espera $fp + 8.
     void gerar_chamada(const NoArvore* no) {
-        if (no->simbolo->pre_definida) {
+        const Simbolo& funcao = *no->simbolo;
+        if (funcao.pre_definida) {
             gerar_funcao_pre_definida(no);
+            return;
         }
+
+        const int tamanho_dos_argumentos = static_cast<int>(funcao.tipos_dos_parametros.size()) * TAMANHO_INT;
+        if (tamanho_dos_argumentos > 0) {
+            instrucao("addiu", std::format("$sp, $sp, -{}", tamanho_dos_argumentos),
+                      std::format("espaço para os argumentos de {}", funcao.nome));
+        }
+        int posicao = 0;
+        for (const NoArvore* argumento = no->filho[0]; argumento != nullptr; argumento = argumento->irmao) {
+            // Os temporários do argumento ficam abaixo de $sp e saem antes do sw, então 4i($sp) continua certo.
+            gerar_expressao(argumento);
+            instrucao("sw", std::format("$t0, {}($sp)", posicao * TAMANHO_INT),
+                      std::format("{}º argumento", posicao + 1));
+            posicao++;
+        }
+        instrucao("jal", rotulo_da_funcao(funcao.nome), "chama " + funcao.nome);
+        if (tamanho_dos_argumentos > 0) {
+            instrucao("addiu", std::format("$sp, $sp, {}", tamanho_dos_argumentos), "descarta os argumentos");
+        }
+        instrucao("move", "$t0, $v0", "valor devolvido por " + funcao.nome);
     }
 
     // input() e output(x) viram syscalls do MARS, sem chamada de função de verdade.
