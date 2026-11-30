@@ -1,5 +1,6 @@
 # Programa C- "gcd" compilado para MIPS.
-# Para executar: java -jar Mars4_5.jar nc gcd.asm
+# Para executar, na raiz do repositório:
+#   java -jar gerador/ferramentas/Mars4_5.jar nc gerador/saidas/gcd.asm
 
         .data
 

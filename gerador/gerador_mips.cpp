@@ -86,7 +86,8 @@ private:
 
     void gerar_cabecalho(const std::string& nome_do_programa) {
         saida << "# Programa C- \"" << nome_do_programa << "\" compilado para MIPS.\n";
-        saida << "# Para executar: java -jar Mars4_5.jar nc " << nome_do_programa << ".asm\n\n";
+        saida << "# Para executar, na raiz do repositório:\n";
+        saida << "#   java -jar gerador/ferramentas/Mars4_5.jar nc gerador/saidas/" << nome_do_programa << ".asm\n\n";
     }
 
     // As globais ficam no .data, cada uma com o seu rótulo, começando com zero.
