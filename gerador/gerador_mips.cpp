@@ -12,8 +12,23 @@ namespace {
 // Bytes do $fp antigo e do $ra, salvos no começo de todo quadro.
 constexpr int TAMANHO_DO_CONTROLE = 8;
 
+// Prefixos nos rótulos evitam colisão com mnemônicos do MIPS (uma variável chamada "b" ou "add").
+std::string rotulo_da_global(const std::string& nome) { return "g_" + nome; }
 std::string rotulo_da_funcao(const std::string& nome) { return "f_" + nome; }
 std::string rotulo_do_epilogo(const std::string& nome) { return "f_" + nome + "_fim"; }
+
+// Endereço de uma variável int: o rótulo na área global, ou relativo ao $fp do quadro atual.
+//   parâmetro: $fp + 8 + deslocamento  (acima do $ra e do $fp antigo)
+//   local:     $fp - (deslocamento + tamanho)
+std::string endereco(const Simbolo& variavel) {
+    switch (variavel.armazenamento) {
+        case Armazenamento::Global:    return rotulo_da_global(variavel.nome);
+        case Armazenamento::Parametro: return std::format("{}($fp)", TAMANHO_DO_CONTROLE + variavel.deslocamento);
+        case Armazenamento::Local:     return std::format("-{}($fp)", variavel.deslocamento + variavel.tamanho);
+        case Armazenamento::Nenhum:    break;
+    }
+    return "?";
+}
 
 // Percorre a árvore anotada e escreve o assembly; um objeto gera um programa inteiro.
 class GeradorMips {
@@ -22,7 +37,7 @@ public:
 
     void gerar_programa(const NoArvore* raiz, const std::string& nome_do_programa) {
         gerar_cabecalho(nome_do_programa);
-        gerar_dados();
+        gerar_dados(raiz);
         gerar_inicio();
         for (const NoArvore* declaracao = raiz; declaracao != nullptr; declaracao = declaracao->irmao) {
             if (declaracao->declaracao == TipoDeclaracao::Funcao) {
@@ -33,6 +48,7 @@ public:
 
 private:
     std::ostream& saida;
+    int ultima_linha_comentada = 0;
 
     // ---- Escrita do assembly ----
 
@@ -50,6 +66,13 @@ private:
     void rotulo(const std::string& nome) { saida << nome << ":\n"; }
     void comentario(const std::string& texto) { saida << "        # " << texto << "\n"; }
 
+    // Antes do código de cada linha do C-, mostra a linha original (uma vez só, mesmo com vários comandos nela).
+    void comentar_linha(int linha) {
+        if (linha == ultima_linha_comentada) return;
+        ultima_linha_comentada = linha;
+        saida << std::format("\n        # linha {}: {}\n", linha, linha_do_codigo_fonte(linha));
+    }
+
     // ---- Estrutura do programa ----
 
     void gerar_cabecalho(const std::string& nome_do_programa) {
@@ -57,8 +80,17 @@ private:
         saida << "# Para executar: java -jar Mars4_5.jar nc " << nome_do_programa << ".asm\n\n";
     }
 
-    void gerar_dados() {
-        saida << "        .data\n\n";
+    // As globais ficam no .data, cada uma com o seu rótulo, começando com zero.
+    void gerar_dados(const NoArvore* raiz) {
+        saida << "        .data\n";
+        for (const NoArvore* declaracao = raiz; declaracao != nullptr; declaracao = declaracao->irmao) {
+            if (declaracao->declaracao == TipoDeclaracao::Variavel) {
+                saida << std::format("{:<40}# int {} (linha {})\n",
+                                     rotulo_da_global(declaracao->nome) + ": .word 0",
+                                     declaracao->nome, declaracao->linha);
+            }
+        }
+        saida << "\n";
     }
 
     // O MARS começa pela primeira instrução do .text: chama a main e depois encerra.
@@ -75,6 +107,8 @@ private:
         saida << std::format("\n# ---- função {} (linha {}) ----\n", funcao.nome, no->linha);
         rotulo(rotulo_da_funcao(funcao.nome));
         gerar_prologo(funcao.tamanho_das_locais);
+        gerar_comando(no->filho[1]);
+        saida << "\n";
         rotulo(rotulo_do_epilogo(funcao.nome));
         gerar_epilogo();
     }
@@ -100,6 +134,82 @@ private:
         instrucao("lw", "$ra, 4($sp)", "restaura o endereço de retorno");
         instrucao("addiu", std::format("$sp, $sp, {}", TAMANHO_DO_CONTROLE), "libera $ra e $fp antigo");
         instrucao("jr", "$ra", "volta para quem chamou");
+    }
+
+    // ---- Comandos ----
+
+    void gerar_lista_de_comandos(const NoArvore* lista) {
+        for (const NoArvore* comando = lista; comando != nullptr; comando = comando->irmao) {
+            gerar_comando(comando);
+        }
+    }
+
+    void gerar_comando(const NoArvore* no) {
+        if (no == nullptr) return;
+        if (no->tipo_no == TipoNo::Expressao) {
+            // Comando "e;": calcula e e descarta o valor.
+            comentar_linha(no->linha);
+            gerar_expressao(no);
+            return;
+        }
+        if (no->tipo_no == TipoNo::Comando && no->comando == TipoComando::Composto) {
+            // As declarações do bloco já têm lugar no quadro; só os comandos geram código.
+            gerar_lista_de_comandos(no->filho[1]);
+        }
+    }
+
+    // ---- Expressões ----
+
+    // Gera o código que deixa o valor da expressão em $t0.
+    void gerar_expressao(const NoArvore* no) {
+        switch (no->expressao) {
+            case TipoExpressao::Constante:
+                instrucao("li", std::format("$t0, {}", no->valor), "constante");
+                break;
+            case TipoExpressao::Variavel:
+                instrucao("lw", "$t0, " + endereco(*no->simbolo), "valor de " + no->nome);
+                break;
+            case TipoExpressao::Atribuicao:
+                gerar_atribuicao(no);
+                break;
+            case TipoExpressao::Chamada:
+                gerar_chamada(no);
+                break;
+            default:
+                break;
+        }
+    }
+
+    // "v = e": calcula e, guarda em v e deixa o valor em $t0 (a atribuição também é expressão).
+    void gerar_atribuicao(const NoArvore* no) {
+        const NoArvore* destino = no->filho[0];
+        gerar_expressao(no->filho[1]);
+        if (destino->expressao == TipoExpressao::Variavel) {
+            instrucao("sw", "$t0, " + endereco(*destino->simbolo), destino->nome + " = $t0");
+        }
+    }
+
+    void gerar_chamada(const NoArvore* no) {
+        if (no->simbolo->pre_definida) {
+            gerar_funcao_pre_definida(no);
+        }
+    }
+
+    // input() e output(x) viram syscalls do MARS, sem chamada de função de verdade.
+    void gerar_funcao_pre_definida(const NoArvore* no) {
+        if (no->nome == "input") {
+            instrucao("li", "$v0, 5", "syscall 5: lê um inteiro");
+            instrucao("syscall");
+            instrucao("move", "$t0, $v0", "valor lido");
+        } else {
+            gerar_expressao(no->filho[0]);
+            instrucao("move", "$a0, $t0", "valor a escrever");
+            instrucao("li", "$v0, 1", "syscall 1: escreve um inteiro");
+            instrucao("syscall");
+            instrucao("li", "$a0, 10", "'\\n'");
+            instrucao("li", "$v0, 11", "syscall 11: escreve um caractere");
+            instrucao("syscall");
+        }
     }
 };
 

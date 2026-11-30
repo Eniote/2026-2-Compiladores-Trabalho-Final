@@ -17,6 +17,17 @@ f_minloc:
         sw      $fp, 0($sp)             # salva o $fp de quem chamou
         move    $fp, $sp                # $fp aponta para o quadro desta função
         addiu   $sp, $sp, -12           # reserva 12 bytes para as locais
+
+        # linha 7: k = low;
+        lw      $t0, 12($fp)            # valor de low
+        sw      $t0, -12($fp)           # k = $t0
+
+        # linha 8: x = a[low];
+        sw      $t0, -8($fp)            # x = $t0
+
+        # linha 9: i = low + 1;
+        sw      $t0, -4($fp)            # i = $t0
+
 f_minloc_fim:
         # epílogo
         move    $sp, $fp                # descarta as locais
@@ -33,6 +44,11 @@ f_sort:
         sw      $fp, 0($sp)             # salva o $fp de quem chamou
         move    $fp, $sp                # $fp aponta para o quadro desta função
         addiu   $sp, $sp, -12           # reserva 12 bytes para as locais
+
+        # linha 21: i = low;
+        lw      $t0, 12($fp)            # valor de low
+        sw      $t0, -4($fp)            # i = $t0
+
 f_sort_fim:
         # epílogo
         move    $sp, $fp                # descarta as locais
@@ -49,6 +65,17 @@ f_main:
         sw      $fp, 0($sp)             # salva o $fp de quem chamou
         move    $fp, $sp                # $fp aponta para o quadro desta função
         addiu   $sp, $sp, -4            # reserva 4 bytes para as locais
+
+        # linha 34: i = 0;
+        li      $t0, 0                  # constante
+        sw      $t0, -4($fp)            # i = $t0
+
+        # linha 38: sort(x, 0, 10);
+
+        # linha 39: i = 0;
+        li      $t0, 0                  # constante
+        sw      $t0, -4($fp)            # i = $t0
+
 f_main_fim:
         # epílogo
         move    $sp, $fp                # descarta as locais

@@ -16,6 +16,7 @@ f_gcd:
         sw      $ra, 4($sp)             # salva o endereço de retorno
         sw      $fp, 0($sp)             # salva o $fp de quem chamou
         move    $fp, $sp                # $fp aponta para o quadro desta função
+
 f_gcd_fim:
         # epílogo
         move    $sp, $fp                # descarta as locais
@@ -32,6 +33,25 @@ f_main:
         sw      $fp, 0($sp)             # salva o $fp de quem chamou
         move    $fp, $sp                # $fp aponta para o quadro desta função
         addiu   $sp, $sp, -8            # reserva 8 bytes para as locais
+
+        # linha 14: x = input(); y = input();
+        li      $v0, 5                  # syscall 5: lê um inteiro
+        syscall
+        move    $t0, $v0                # valor lido
+        sw      $t0, -4($fp)            # x = $t0
+        li      $v0, 5                  # syscall 5: lê um inteiro
+        syscall
+        move    $t0, $v0                # valor lido
+        sw      $t0, -8($fp)            # y = $t0
+
+        # linha 15: output(gcd(x, y));
+        move    $a0, $t0                # valor a escrever
+        li      $v0, 1                  # syscall 1: escreve um inteiro
+        syscall
+        li      $a0, 10                 # '\n'
+        li      $v0, 11                 # syscall 11: escreve um caractere
+        syscall
+
 f_main_fim:
         # epílogo
         move    $sp, $fp                # descarta as locais

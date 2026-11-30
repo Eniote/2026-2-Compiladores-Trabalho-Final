@@ -25,6 +25,9 @@ void reportar_erro(Etapa etapa, int linha, const std::string& mensagem);
 bool carregar_codigo_fonte(const std::string& caminho);
 void definir_codigo_fonte(const std::string& texto);
 
+// Texto de uma linha do código-fonte, sem o recuo ("" se não foi carregado). O gerador usa nos comentários do .asm.
+std::string linha_do_codigo_fonte(int linha);
+
 // Padrão: std::cerr. Os testes trocam a saída para conferir as mensagens.
 void definir_saida_de_erros(std::ostream& saida);
 

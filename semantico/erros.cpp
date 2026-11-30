@@ -80,6 +80,13 @@ void definir_codigo_fonte(const std::string& texto) {
     linhas_do_fonte = separar_linhas(entrada);
 }
 
+std::string linha_do_codigo_fonte(int linha) {
+    if (linha <= 0 || linha > static_cast<int>(linhas_do_fonte.size())) return "";
+    const std::string& texto = linhas_do_fonte[linha - 1];
+    const size_t inicio = texto.find_first_not_of(" \t");
+    return inicio == std::string::npos ? "" : texto.substr(inicio);
+}
+
 void definir_saida_de_erros(std::ostream& saida) {
     saida_de_erros = &saida;
 }
