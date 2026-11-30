@@ -1,6 +1,6 @@
 # Entrega 3 – Analisador semântico do C-
 
-Parte 3 do trabalho (compilador simplificado para o C- do apêndice A do Louden). Esta pasta tem o **analisador semântico** e o **módulo de tratamento de erros**. A geração de código MIPS é a próxima etapa e vai usar a árvore anotada e a tabela de símbolos produzidas aqui.
+Parte 3 do trabalho (compilador simplificado para o C- do apêndice A do Louden). Esta pasta tem o **analisador semântico** e o **módulo de tratamento de erros**. A geração de código MIPS, que usa a árvore anotada e a tabela de símbolos produzidas aqui, está na pasta [`gerador/`](../gerador/README.md).
 
 **Sumário:** [Decisões](#decisões-tomadas) · [Onde o semântico entra](#onde-o-semântico-entra) · [Arquivos](#organização-dos-arquivos) · [Contrato da árvore](#contrato-da-árvore-sintática) · [Tabela de símbolos](#tabela-de-símbolos) · [Uma passada ou duas?](#uma-passada-ou-duas) · [O que é verificado](#o-que-é-verificado) · [Módulo de erros](#módulo-de-tratamento-de-erros) · [Como executar](#como-executar) · [Testes](#testes) · [Uso de IA](#uso-de-ia)
 
