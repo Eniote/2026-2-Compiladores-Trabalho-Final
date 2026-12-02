@@ -10,6 +10,11 @@
 //       11 |     x = input(); y = input();
 //          |                  ^
 // Os erros não param a análise: são mostrados, guardados e resumidos no fim.
+//
+// O léxico e o sintático usam do mesmo jeito (detalhes em compilador/INTEGRACAO_PARSER.md):
+//   reportar_erro(Etapa::Lexica, yylineno, "caractere inválido '@'", yytext);
+//   reportar_erro(Etapa::Sintatica, yylineno, s, yytext);   // no yyerror(s)
+// Com erro léxico ou sintático, o compilar() não roda o semântico (a árvore pode estar incompleta).
 
 // Execucao: erros do programa já compilado, rodando no MARS (divisão por zero, índice fora do vetor).
 enum class Etapa { Lexica, Sintatica, Semantica, GeracaoCodigo, Execucao };
