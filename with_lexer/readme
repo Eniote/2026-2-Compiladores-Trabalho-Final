@@ -8,3 +8,7 @@ sintatico.tab.cpp e sintatico.tab.h) ficam na pasta de build.
 - alvo testes_sintatico: compara a árvore do parser com as árvores montadas à mão
 
 Como o parser monta a árvore e reporta os erros: compilador/INTEGRACAO_PARSER.md
+
+Decisão do léxico: o ID aceita letras e, depois da primeira, também dígitos
+([a-zA-Z][a-zA-Z0-9]*, ex.: x1), como o AFD da entrega 1 (no_lexer). O apêndice A
+do Louden define ID = letter letter*, só com letras.
