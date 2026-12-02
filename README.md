@@ -69,12 +69,12 @@ O Graphviz é uma ferrametne que usa arquivos .dot e uma linguagem propria para 
 Na questão 1 da parte 2 (analisador sintático LL(1)), a funcionalidade opcional de exportar a árvore sintática no formato .dot do Graphviz, para depois gerar uma imagem, foi feita com IA. Isso inclui os arquivos `parser_ll1/exportar_dot.h` e `parser_ll1/exportar_dot.cpp` e a opção `--dot` no `parser_ll1/main.cpp`.
 
 ### Testes do analisador semântico (semantico)
-Na parte 3 (analisador semântico), os casos de teste foram gerados com IA. Isso inclui o arquivo `semantico/testes.cpp` (executável `testes_semantico`) e os programas C- usados por ele em `semantico/testes/validos/` e `semantico/testes/erros/`.
+Na parte 3 (analisador semântico), os casos de teste foram gerados com IA. Isso inclui o arquivo `semantico/testes.cpp` (executável `testes_semantico`), as árvores montadas à mão desses programas em `semantico/arvores_semantico.cpp` e os programas C- usados por ele em `semantico/testes/validos/` e `semantico/testes/erros/`.
 
 **Os testes foram revisados pelos integrantes do grupo antes de entrarem no repositório.**
 
 ### Testes do gerador de código (gerador)
-Na parte 3 (geração de código MIPS), os casos de teste e os programas C- usados por eles foram gerados com IA. Isso inclui o arquivo `gerador/testes.cpp` (executável `testes_gerador`) e os programas C- em `gerador/testes/`.
+Na parte 3 (geração de código MIPS), os casos de teste e os programas C- usados por eles foram gerados com IA. Isso inclui o arquivo `gerador/testes.cpp` (executável `testes_gerador`), as árvores montadas à mão desses programas em `gerador/arvores_gerador.cpp` e os programas C- em `gerador/testes/`.
 
 **Os testes foram revisados pelos integrantes do grupo antes de entrarem no repositório.**
 

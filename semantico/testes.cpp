@@ -9,9 +9,8 @@
 #include <vector>
 
 #include "analisador_semantico.h"
+#include "arvores_semantico.h"
 #include "erros.h"
-#include "exemplos.h"
-#include "montar_arvore.h"
 
 #ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
@@ -23,10 +22,6 @@
 
 namespace {
 
-constexpr TipoDado TIPO_INT = TipoDado::Inteiro;
-constexpr TipoDado TIPO_VOID = TipoDado::Void;
-using enum Operador;
-
 struct ErroEsperado {
     int linha;
     std::string trecho;  // pedaço que precisa aparecer na mensagem
@@ -37,8 +32,7 @@ using Falhas = std::vector<std::string>;
 
 struct CasoDeTeste {
     std::string nome;
-    std::string arquivo;  // relativo a semantico/testes
-    std::function<NoArvore*()> montar_arvore;
+    std::string arquivo;  // relativo a semantico/testes; a árvore vem de arvores_do_semantico()
     std::vector<ErroEsperado> erros_esperados;
     std::function<void(const NoArvore* raiz, Falhas& falhas)> conferir_anotacoes;
 };
@@ -81,10 +75,9 @@ std::vector<CasoDeTeste> montar_casos() {
 
     // ---------------- Programas válidos ----------------
 
-    casos.push_back({"gcd do apêndice A", "validos/gcd.cm", buscar_exemplo("gcd")->montar_arvore, {}, {}});
+    casos.push_back({"gcd do apêndice A", "validos/gcd.cm", {}, {}});
 
-    casos.push_back({"ordenação do apêndice A", "validos/ordenacao.cm",
-        buscar_exemplo("ordenacao")->montar_arvore, {},
+    casos.push_back({"ordenação do apêndice A", "validos/ordenacao.cm", {},
         [](const NoArvore* raiz, Falhas& falhas) {
             // O x de minloc é a variável local (nível 1), e não o vetor global.
             conferir_nivel(raiz, "x", 8, 1, falhas);
@@ -118,26 +111,7 @@ std::vector<CasoDeTeste> montar_casos() {
             }
         }});
 
-    casos.push_back({"escopos aninhados e sombreamento", "validos/escopos.cm",
-        [] {
-            return lista({
-                declaracao_variavel(TIPO_INT, "x", 2),
-                declaracao_funcao(TIPO_VOID, "f", nullptr,
-                    bloco(lista({declaracao_variavel(TIPO_INT, "x", 4)}), lista({
-                        atribuicao(variavel("x", 5), constante(1, 5), 5),
-                        bloco(lista({declaracao_variavel(TIPO_INT, "x", 6)}),
-                              lista({atribuicao(variavel("x", 7), constante(2, 7), 7)}), 6),
-                    }), 4),
-                    3),
-                declaracao_funcao(TIPO_VOID, "main", nullptr,
-                    bloco(nullptr, lista({
-                        atribuicao(variavel("x", 10), constante(3, 10), 10),
-                        chamada("f", nullptr, 11),
-                    }), 10),
-                    9),
-            });
-        },
-        {},
+    casos.push_back({"escopos aninhados e sombreamento", "validos/escopos.cm", {},
         [](const NoArvore* raiz, Falhas& falhas) {
             conferir_nivel(raiz, "x", 5, 1, falhas);   // o x local de f
             conferir_nivel(raiz, "x", 7, 2, falhas);   // o x do bloco interno
@@ -147,26 +121,12 @@ std::vector<CasoDeTeste> montar_casos() {
     // ---------------- Declarações ----------------
 
     casos.push_back({"input.txt: variáveis não declaradas", "erros/gcd_sem_declaracoes.cm",
-        buscar_exemplo("gcd_sem_declaracoes")->montar_arvore,
         {
             {11, "a variável 'x' não foi declarada"},
             {11, "a variável 'y' não foi declarada"},
         }, {}});
 
     casos.push_back({"não declarado é avisado uma vez por função", "erros/nao_declarados.cm",
-        [] {
-            return lista({
-                declaracao_funcao(TIPO_VOID, "f", nullptr,
-                    bloco(nullptr, lista({
-                        atribuicao(variavel("y", 3), constante(1, 3), 3),
-                        atribuicao(variavel("y", 4), operacao(Soma, variavel("y", 4), variavel("z", 4), 4), 4),
-                    }), 3),
-                    2),
-                declaracao_funcao(TIPO_VOID, "main", nullptr,
-                    bloco(nullptr, lista({atribuicao(variavel("y", 6), constante(2, 6), 6)}), 6),
-                    5),
-            });
-        },
         {
             {3, "a variável 'y' não foi declarada"},
             {4, "a variável 'z' não foi declarada"},
@@ -174,22 +134,6 @@ std::vector<CasoDeTeste> montar_casos() {
         }, {}});
 
     casos.push_back({"redeclarações no mesmo escopo", "erros/redeclaracoes.cm",
-        [] {
-            return lista({
-                declaracao_variavel(TIPO_INT, "a", 2),
-                declaracao_vetor(TIPO_INT, "a", 5, 3),
-                declaracao_funcao(TIPO_INT, "input", nullptr, bloco(nullptr, lista({retorno(constante(1, 4), 4)}), 4), 4),
-                declaracao_funcao(TIPO_INT, "f", lista({parametro(TIPO_INT, "p", 5)}),
-                    bloco(lista({declaracao_variavel(TIPO_INT, "p", 5)}), lista({retorno(variavel("p", 5), 5)}), 5),
-                    5),
-                declaracao_funcao(TIPO_VOID, "main", nullptr,
-                    bloco(lista({declaracao_variavel(TIPO_INT, "b", 7)}), lista({
-                        bloco(lista({declaracao_variavel(TIPO_INT, "b", 8)}),
-                              lista({atribuicao(variavel("b", 8), constante(1, 8), 8)}), 8),
-                    }), 7),
-                    6),
-            });
-        },
         {
             {3, "o nome 'a' já foi declarado neste escopo (como variável, na linha 2)"},
             {4, "o nome 'input' já foi declarado neste escopo (como função pré-definida)"},
@@ -197,21 +141,6 @@ std::vector<CasoDeTeste> montar_casos() {
         }, {}});
 
     casos.push_back({"declarações void e vetor de tamanho zero", "erros/declaracoes_void.cm",
-        [] {
-            return lista({
-                declaracao_variavel(TIPO_VOID, "v", 2),
-                declaracao_vetor(TIPO_VOID, "w", 3, 3),
-                declaracao_vetor(TIPO_INT, "z", 0, 4),
-                declaracao_funcao(TIPO_INT, "f", lista({parametro(TIPO_VOID, "p", 5)}),
-                    bloco(nullptr, lista({retorno(variavel("p", 5), 5)}), 5), 5),
-                declaracao_funcao(TIPO_VOID, "main", nullptr,
-                    bloco(nullptr, lista({
-                        atribuicao(variavel("v", 7), constante(1, 7), 7),
-                        atribuicao(indexado("z", constante(0, 8), 8), constante(2, 8), 8),
-                    }), 7),
-                    6),
-            });
-        },
         {
             // Os usos de v, z e p mais abaixo não geram erro de novo (tipo Erro).
             {2, "a variável 'v' não pode ser do tipo void"},
@@ -223,33 +152,6 @@ std::vector<CasoDeTeste> montar_casos() {
     // ---------------- Tipos ----------------
 
     casos.push_back({"tipos em expressões e condições", "erros/tipos.cm",
-        [] {
-            return lista({
-                declaracao_vetor(TIPO_INT, "v", 4, 2),
-                declaracao_funcao(TIPO_INT, "f", nullptr, bloco(nullptr, lista({retorno(constante(1, 3), 3)}), 3), 3),
-                declaracao_funcao(TIPO_VOID, "main", nullptr,
-                    bloco(lista({declaracao_variavel(TIPO_INT, "x", 5)}), lista({
-                        atribuicao(variavel("x", 6), operacao(Soma, variavel("v", 6), constante(1, 6), 6), 6),
-                        atribuicao(variavel("x", 7), operacao(Multiplicacao, constante(2, 7), variavel("v", 7), 7), 7),
-                        atribuicao(variavel("x", 8), variavel("v", 8), 8),
-                        atribuicao(variavel("x", 9), variavel("f", 9), 9),
-                        atribuicao(variavel("x", 10), indexado("f", constante(1, 10), 10), 10),
-                        atribuicao(variavel("x", 11), indexado("x", constante(1, 11), 11), 11),
-                        atribuicao(variavel("x", 12), indexado("v", variavel("v", 12), 12), 12),
-                        enquanto(chamada("output", lista({variavel("x", 13)}), 13),
-                                 atribuicao(variavel("x", 13), constante(1, 13), 13), 13),
-                        se(operacao(Menor, variavel("x", 14), constante(3, 14), 14),
-                           atribuicao(variavel("x", 14),
-                                      operacao(Subtracao,
-                                               operacao(Soma, indexado("v", constante(2, 14), 14),
-                                                        chamada("f", nullptr, 14), 14),
-                                               indexado("v", variavel("x", 14), 14), 14),
-                                      14),
-                           nullptr, 14),
-                    }), 5),
-                    4),
-            });
-        },
         {
             {6, "o operando esquerdo de '+' deve ser int, mas é int[]"},
             {7, "o operando direito de '*' deve ser int, mas é int[]"},
@@ -264,34 +166,6 @@ std::vector<CasoDeTeste> montar_casos() {
     // ---------------- Funções ----------------
 
     casos.push_back({"chamadas de função", "erros/chamadas.cm",
-        [] {
-            return lista({
-                declaracao_funcao(TIPO_INT, "soma", lista({parametro(TIPO_INT, "a", 2), parametro(TIPO_INT, "b", 2)}),
-                    bloco(nullptr, lista({retorno(operacao(Soma, variavel("a", 2), variavel("b", 2), 2), 2)}), 2),
-                    2),
-                declaracao_funcao(TIPO_VOID, "zera", lista({parametro_vetor(TIPO_INT, "v", 3)}),
-                    bloco(nullptr, lista({atribuicao(indexado("v", constante(0, 3), 3), constante(0, 3), 3)}), 3),
-                    3),
-                declaracao_funcao(TIPO_VOID, "main", nullptr,
-                    bloco(lista({declaracao_variavel(TIPO_INT, "x", 5), declaracao_vetor(TIPO_INT, "w", 2, 5)}), lista({
-                        atribuicao(variavel("x", 6), chamada("soma", lista({constante(1, 6)}), 6), 6),
-                        atribuicao(variavel("x", 7),
-                                   chamada("soma", lista({constante(1, 7), constante(2, 7), constante(3, 7)}), 7), 7),
-                        atribuicao(variavel("x", 8), chamada("soma", lista({variavel("w", 8), constante(2, 8)}), 8), 8),
-                        chamada("zera", lista({variavel("x", 9)}), 9),
-                        chamada("zera", lista({indexado("w", constante(0, 10), 10)}), 10),
-                        chamada("zera", lista({variavel("w", 11)}), 11),
-                        atribuicao(variavel("x", 12),
-                                   chamada("soma", lista({chamada("soma", lista({constante(1, 12), constante(2, 12)}), 12),
-                                                          variavel("x", 12)}), 12), 12),
-                        chamada("x", lista({constante(1, 13)}), 13),
-                        atribuicao(variavel("x", 14),
-                                   chamada("naoexiste", lista({constante(1, 14), variavel("y", 14)}), 14), 14),
-                        chamada("output", lista({chamada("zera", lista({variavel("w", 15)}), 15)}), 15),
-                    }), 5),
-                    4),
-            });
-        },
         {
             {6, "a função 'soma' espera 2 argumentos, mas recebeu 1"},
             {7, "a função 'soma' espera 2 argumentos, mas recebeu 3"},
@@ -305,19 +179,6 @@ std::vector<CasoDeTeste> montar_casos() {
         }, {}});
 
     casos.push_back({"return coerente com a função", "erros/retornos.cm",
-        [] {
-            return lista({
-                declaracao_funcao(TIPO_VOID, "a", nullptr, bloco(nullptr, lista({retorno(constante(1, 2), 2)}), 2), 2),
-                declaracao_funcao(TIPO_INT, "b", nullptr, bloco(nullptr, lista({retorno(nullptr, 3)}), 3), 3),
-                declaracao_funcao(TIPO_INT, "c", nullptr,
-                    bloco(nullptr, lista({retorno(chamada("output", lista({constante(1, 4)}), 4), 4)}), 4), 4),
-                declaracao_funcao(TIPO_INT, "d", lista({parametro_vetor(TIPO_INT, "v", 5)}),
-                    bloco(nullptr, lista({retorno(variavel("v", 5), 5)}), 5), 5),
-                declaracao_funcao(TIPO_VOID, "e", nullptr, bloco(nullptr, lista({retorno(nullptr, 6)}), 6), 6),
-                declaracao_funcao(TIPO_INT, "g", nullptr, bloco(nullptr, lista({retorno(constante(7, 7), 7)}), 7), 7),
-                declaracao_funcao(TIPO_VOID, "main", nullptr, bloco(nullptr, nullptr, 8), 8),
-            });
-        },
         {
             {2, "a função 'a' é void e não pode retornar um valor"},
             {3, "a função 'b' retorna int, então o return precisa de um valor"},
@@ -328,32 +189,13 @@ std::vector<CasoDeTeste> montar_casos() {
     // ---------------- main ----------------
 
     casos.push_back({"programa sem main", "erros/sem_main.cm",
-        [] {
-            return lista({
-                declaracao_variavel(TIPO_INT, "x", 2),
-                declaracao_funcao(TIPO_VOID, "f", nullptr,
-                    bloco(nullptr, lista({atribuicao(variavel("x", 3), constante(1, 3), 3)}), 3), 3),
-            });
-        },
         {{0, "o programa não tem a função main"}}, {}});
 
     casos.push_back({"main fora do lugar", "erros/main_fora_do_lugar.cm",
-        [] {
-            return lista({
-                declaracao_funcao(TIPO_VOID, "main", nullptr, bloco(nullptr, nullptr, 2), 2),
-                declaracao_variavel(TIPO_INT, "x", 3),
-            });
-        },
         {{2, "a função main deve ser a última declaração do programa, mas há declarações depois dela (a última está na linha 3)"}},
         {}});
 
     casos.push_back({"main com assinatura errada", "erros/main_assinatura.cm",
-        [] {
-            return lista({
-                declaracao_funcao(TIPO_INT, "main", lista({parametro(TIPO_INT, "a", 2)}),
-                    bloco(nullptr, lista({retorno(variavel("a", 2), 2)}), 2), 2),
-            });
-        },
         {
             {2, "a função main deve ser declarada como void main(void), mas retorna int"},
             {2, "a função main deve ser declarada como void main(void), sem parâmetros"},
@@ -361,7 +203,7 @@ std::vector<CasoDeTeste> montar_casos() {
 
     // ---------------- Todos os tipos juntos ----------------
 
-    casos.push_back({"um erro de cada tipo", "erros/com_erros.cm", buscar_exemplo("com_erros")->montar_arvore,
+    casos.push_back({"um erro de cada tipo", "erros/com_erros.cm",
         {
             {3, "o nome 'total' já foi declarado neste escopo"},
             {4, "a variável 'nada' não pode ser do tipo void"},
@@ -394,7 +236,11 @@ bool executar_caso(const CasoDeTeste& caso, bool mostrar_mensagens) {
         falhas.push_back("não foi possível abrir " + caminho);
     }
 
-    NoArvore* raiz = caso.montar_arvore();
+    const ArvoreMontada* arvore = buscar_arvore_montada(arvores_do_semantico(), caso.arquivo);
+    if (arvore == nullptr) {
+        falhas.push_back("não há árvore montada para " + caso.arquivo);
+    }
+    NoArvore* raiz = arvore != nullptr ? arvore->montar() : nullptr;
     TabelaSimbolos tabela;
     analisar_semanticamente(raiz, tabela);
 

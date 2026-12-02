@@ -46,6 +46,7 @@ O gerador só precisa da raiz: as etiquetas do semântico (`no->simbolo`) dizem 
 | `mars.h` / `mars.cpp` | Executa um `.asm` no MARS pela linha de comando (usado pelo `--executar` e pelos testes). |
 | `main.cpp` | Executável `gerador`: compila os exemplos do semântico e grava `saidas/<exemplo>.asm`. |
 | `testes.cpp`, `testes/*.cm` | Executável `testes_gerador`: gera e roda cada programa no MARS, comparando a saída. |
+| `arvores_gerador.h` / `arvores_gerador.cpp` | As árvores montadas à mão dos programas de `testes/`, usadas pelos testes e pelo compilador. |
 | `saidas/*.asm` | Assembly gerado para os exemplos `gcd` e `ordenacao`. |
 | `ferramentas/` | O simulador MARS e a licença dele. |
 
@@ -327,7 +328,7 @@ Assim como no semântico, as árvores dos programas são montadas à mão (`mont
 
 ## Uso de IA
 
-Esta documentação, os casos de teste (`testes.cpp`) e os programas C- usados por eles (`testes/*.cm`) foram gerados com IA e **revisados pelos integrantes do grupo**. Os detalhes estão na seção "Disclamer de Uso de IA" do [README principal](../README.md).
+Esta documentação, os casos de teste (`testes.cpp` e as árvores em `arvores_gerador.cpp`) e os programas C- usados por eles (`testes/*.cm`) foram gerados com IA e **revisados pelos integrantes do grupo**. Os detalhes estão na seção "Disclamer de Uso de IA" do [README principal](../README.md).
 
 ---
 

@@ -9,7 +9,8 @@ add_library(semantico_lib STATIC
         analisador_semantico.cpp
         compilador.cpp
         montar_arvore.cpp
-        exemplos.cpp)
+        exemplos.cpp
+        arvores_semantico.cpp)
 
 target_include_directories(semantico_lib PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 

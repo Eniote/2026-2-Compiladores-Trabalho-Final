@@ -59,6 +59,7 @@ O semântico só recebe a raiz da árvore: ele não lê o arquivo `.cm` nem conh
 | `montar_arvore.h` / `montar_arvore.cpp` | Funções curtas para montar árvores à mão (fazem o papel do parser nos exemplos e testes). |
 | `exemplos.h` / `exemplos.cpp` | Programas de exemplo (código-fonte + árvore). |
 | `main.cpp` | Executável `semantico`, que roda os exemplos. |
+| `arvores_semantico.h` / `arvores_semantico.cpp` | As árvores montadas à mão dos programas de `testes/`, usadas pelos testes e pelo compilador. |
 | `testes.cpp` | Executável `testes_semantico`, com os casos de teste. |
 | `testes/validos/*.cm`, `testes/erros/*.cm` | Programas C- dos testes. |
 
@@ -324,13 +325,13 @@ O `testes_semantico` roda 14 casos. Cada caso junta:
 
 O caso passa se os erros encontrados forem exatamente os esperados e as conferências baterem. Com `--mensagens`, as mensagens de cada caso aparecem na tela.
 
-Para adicionar um caso: crie o `.cm` na pasta certa, monte a árvore dele em `testes.cpp` (seguindo os casos que já existem) e liste os erros esperados. Quando o parser estiver pronto, a árvore montada à mão pode ser trocada pela que ele gera para o mesmo `.cm`.
+Para adicionar um caso: crie o `.cm` na pasta certa, monte a árvore dele em `arvores_semantico.cpp` (seguindo as que já existem) e liste os erros esperados em `testes.cpp`. Quando o parser estiver pronto, a árvore montada à mão pode ser trocada pela que ele gera para o mesmo `.cm`.
 
 ---
 
 ## Uso de IA
 
-Esta documentação e os casos de teste (`testes.cpp` e os programas em `testes/`) foram gerados com IA e **revisados pelos integrantes do grupo**. Como nas outras entregas, toda a documentação foi feita assim. Os detalhes estão na seção "Disclamer de Uso de IA" do [README principal](../README.md).
+Esta documentação e os casos de teste (`testes.cpp`, as árvores em `arvores_semantico.cpp` e os programas em `testes/`) foram gerados com IA e **revisados pelos integrantes do grupo**. Como nas outras entregas, toda a documentação foi feita assim. Os detalhes estão na seção "Disclamer de Uso de IA" do [README principal](../README.md).
 
 ---
 
