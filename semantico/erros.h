@@ -6,8 +6,9 @@
 #include <vector>
 
 // Módulo de erros único para todas as etapas, para as mensagens terem o mesmo formato:
-//   [Semântico] linha 11: a variável 'x' não foi declarada
+//   [Semântico] linha 11: a variável 'y' não foi declarada
 //       11 |     x = input(); y = input();
+//          |                  ^
 // Os erros não param a análise: são mostrados, guardados e resumidos no fim.
 
 enum class Etapa { Lexica, Sintatica, Semantica, GeracaoCodigo };
@@ -19,7 +20,10 @@ struct Erro {
 };
 
 // Registra um erro e mostra a mensagem na saída de erros.
-void reportar_erro(Etapa etapa, int linha, const std::string& mensagem);
+// trecho: o pedaço da linha a marcar com ^^^^ (ex.: o nome não declarado); é procurado na linha.
+// coluna: quem sabe a coluna (o léxico e o sintático) pode passá-la (a partir de 1) em vez de procurar.
+void reportar_erro(Etapa etapa, int linha, const std::string& mensagem,
+                   const std::string& trecho = "", int coluna = 0);
 
 // Guarda o código-fonte para mostrar a linha de cada erro (false se não abrir o arquivo).
 bool carregar_codigo_fonte(const std::string& caminho);
