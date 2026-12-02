@@ -14,6 +14,8 @@ FetchContent_MakeAvailable(win_flex_bison)
 # Assign the executable path. Subdirectories will inherit this variable.
 set(FLEX_EXECUTABLE "${win_flex_bison_SOURCE_DIR}/win_flex.exe")
 find_package(FLEX REQUIRED)
+set(BISON_EXECUTABLE "${win_flex_bison_SOURCE_DIR}/win_bison.exe")
+find_package(BISON REQUIRED)
 
 # Initialize the shared library first
 add_subdirectory(common_lib)

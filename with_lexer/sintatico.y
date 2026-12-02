@@ -5,8 +5,6 @@
 %{
 #include <stdio.h>
 #include <stdlib.h>
-#include "myscanner.h"
-#include "config.h"
 #include "ast.h"
 
 extern int yylex();
@@ -278,13 +276,4 @@ arg_list:
 
 void yyerror(const char *s) {
     fprintf(stderr, "Erro sintático: %s\n", s);
-}
-
-int main(void) {
-    printf("Digite o código em C- (Ctrl+D no Linux / Ctrl+Z no Windows para finalizar):\n");
-    if (yyparse() == 0) {
-        printf("\nÁrvore Sintática Abstrata (AST) gerada:\n\n");
-        printAST(ast_root, 0);
-    }
-    return 0;
 }

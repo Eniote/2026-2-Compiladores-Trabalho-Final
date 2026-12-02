@@ -1,6 +1,6 @@
-bison -d sintatico.y
-flex lexer.l
-gcc sintatico.tab.c lex.yy.c -o analisador_cminus
-./analisador_cminus
+O léxico (lexer.l) e o sintático (sintatico.y) são gerados e compilados pelo CMake,
+com o win_flex e o win_bison que o CMakeLists.txt da raiz baixa. Os arquivos gerados
+(lexer.cpp, sintatico.tab.cpp e sintatico.tab.h) ficam na pasta de build.
 
-./analisador_cminus < teste.cm
+- alvo with_lexer: lista os tokens do common_files/input.txt (entrega 1)
+- biblioteca sintatico_lib: o léxico e o sintático, usados pelo compilador completo
