@@ -6,9 +6,11 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string>
+#include "erros.h"
 #include "sintatico.h"
 
 extern int yylex();
+extern char *yytext;
 void yyerror(const char *s);
 void iniciar_leitura(FILE *arquivo); /* definida no lexer.l */
 
@@ -25,6 +27,9 @@ static std::string tomar_nome(char *texto) {
 /* Posição de cada símbolo em @1, @2...: a linha de cada nó vem daqui (o léxico preenche o yylloc) */
 %locations
 
+/* As mensagens de erro de sintaxe são montadas em yyreport_syntax_error, em português */
+%define parse.error custom
+
 /* Tipos semânticos carregados pelos tokens e não-terminais */
 %union {
     NoArvore *node;
@@ -34,11 +39,11 @@ static std::string tomar_nome(char *texto) {
     TipoDado type;
 }
 
-/* Definição dos Tokens */
-%token T_IF T_ELSE T_INT T_RETURN T_VOID T_WHILE
+/* Definição dos Tokens (entre aspas, como aparecem nas mensagens de erro) */
+%token T_IF "if" T_ELSE "else" T_INT "int" T_RETURN "return" T_VOID "void" T_WHILE "while"
 %token <str> T_ID
 %token <num> T_NUM
-%token T_LTE T_GTE T_EQ T_NEQ
+%token T_LTE "<=" T_GTE ">=" T_EQ "==" T_NEQ "!="
 
 /* Tipagem dos Não-Terminais */
 %type <node> program declaration_list declaration var_declaration fun_declaration
@@ -287,7 +292,44 @@ arg_list:
 %%
 
 void yyerror(const char *s) {
-    fprintf(stderr, "Erro sintático: %s\n", s);
+    reportar_erro(Etapa::Sintatica, yylloc.first_line, s);
+}
+
+/* Como o token aparece na mensagem: 'if', ';', identificador... */
+static std::string nome_do_token(yysymbol_kind_t token) {
+    if (token == YYSYMBOL_T_ID) return "identificador";
+    if (token == YYSYMBOL_T_NUM) return "número";
+    std::string nome = yysymbol_name(token); /* if ou ';' */
+    if (nome.front() == '\'') nome = nome.substr(1, nome.size() - 2);
+    return "'" + nome + "'";
+}
+
+/* Erro de sintaxe: diz o que era esperado e marca o token encontrado no lugar, por exemplo
+     [Sintático] linha 6: era esperado ';' antes de 'else'
+   Quando muita coisa caberia ali, diz só que o token não era esperado. */
+static int yyreport_syntax_error(const yypcontext_t *contexto) {
+    const yysymbol_kind_t encontrado = yypcontext_token(contexto);
+    const YYLTYPE *posicao = yypcontext_location(contexto);
+    const bool fim_do_arquivo = encontrado == YYSYMBOL_YYEOF;
+    const std::string texto = fim_do_arquivo ? "" : yytext;
+
+    yysymbol_kind_t esperados[4];
+    const int quantos = yypcontext_expected_tokens(contexto, esperados, 4);
+
+    std::string mensagem;
+    if (quantos > 0) {
+        mensagem = "era esperado ";
+        for (int i = 0; i < quantos; i++) {
+            if (i > 0) mensagem += (i == quantos - 1) ? " ou " : ", ";
+            mensagem += nome_do_token(esperados[i]);
+        }
+        mensagem += fim_do_arquivo ? " antes do fim do arquivo" : " antes de '" + texto + "'";
+    } else {
+        mensagem = fim_do_arquivo ? "o arquivo terminou antes do fim do programa"
+                                  : "'" + texto + "' não era esperado aqui";
+    }
+    reportar_erro(Etapa::Sintatica, posicao->first_line, mensagem, texto, fim_do_arquivo ? 0 : posicao->first_column);
+    return 0;
 }
 
 NoArvore *analisar_sintaticamente(FILE *arquivo) {
