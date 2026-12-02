@@ -9,8 +9,22 @@
 
 namespace {
 
-void erro_semantico(int linha, const std::string& mensagem) {
-    reportar_erro(Etapa::Semantica, linha, mensagem);
+// trecho: o que marcar com ^^^^; em vetores e chamadas vai junto o "[" ou o "(" (em x = x[1], marca o x[).
+void erro_semantico(int linha, const std::string& mensagem, const std::string& trecho = "") {
+    reportar_erro(Etapa::Semantica, linha, mensagem, trecho);
+}
+
+// O que marcar na linha para uma expressão: o nome, a constante ou o operador.
+std::string trecho_da_expressao(const NoArvore* no) {
+    switch (no->expressao) {
+        case TipoExpressao::Constante:     return std::to_string(no->valor);
+        case TipoExpressao::Operacao:      return texto_do_operador(no->operador);
+        case TipoExpressao::Atribuicao:    return trecho_da_expressao(no->filho[0]);
+        case TipoExpressao::Variavel:
+        case TipoExpressao::VetorIndexado:
+        case TipoExpressao::Chamada:       return no->nome;
+    }
+    return "";
 }
 
 // Texto usado quando um nome é redeclarado, para dizer onde está o primeiro.
@@ -94,14 +108,14 @@ private:
         simbolo.armazenamento = armazenamento;
 
         if (no->tipo_declarado == TipoDado::Void) {
-            // Mesmo com erro o nome entra na tabela (tipo Erro), para os usos não gerarem "não declarada".
+            // O nome entra mesmo com erro (tipo Erro), para os usos não virarem "não declarada".
             erro_semantico(no->linha, std::format(
                 "a variável '{}' não pode ser do tipo void; variáveis e vetores do C- são sempre int",
-                no->nome));
+                no->nome), no->nome);
             simbolo.tipo = TipoDado::Erro;
         } else if (eh_vetor && no->valor <= 0) {
             erro_semantico(no->linha, std::format(
-                "o vetor '{}' deve ter tamanho maior que zero (foi declarado com {})", no->nome, no->valor));
+                "o vetor '{}' deve ter tamanho maior que zero (foi declarado com {})", no->nome, no->valor), no->nome);
             simbolo.tipo = TipoDado::Erro;
         } else {
             simbolo.tipo = eh_vetor ? TipoDado::VetorInteiro : TipoDado::Inteiro;
@@ -132,7 +146,7 @@ private:
         if (no->tipo_declarado == TipoDado::Void) {
             erro_semantico(no->linha, std::format(
                 "o parâmetro '{}' não pode ser do tipo void (para uma função sem parâmetros, escreva só (void))",
-                no->nome));
+                no->nome), no->nome);
             simbolo.tipo = TipoDado::Erro;
         } else {
             simbolo.tipo = (no->declaracao == TipoDeclaracao::ParametroVetor) ? TipoDado::VetorInteiro
@@ -203,7 +217,7 @@ private:
             if (main != nullptr && main->categoria == CategoriaSimbolo::Funcao) {
                 erro_semantico(main->linha_da_declaracao, std::format(
                     "a função main deve ser a última declaração do programa, mas há declarações "
-                    "depois dela (a última está na linha {})", ultima->linha));
+                    "depois dela (a última está na linha {})", ultima->linha), "main");
             } else {
                 erro_semantico(0, "o programa não tem a função main; a última declaração deve ser void main(void)");
             }
@@ -213,10 +227,10 @@ private:
         if (ultima->tipo_declarado != TipoDado::Void) {
             erro_semantico(ultima->linha, std::format(
                 "a função main deve ser declarada como void main(void), mas retorna {}",
-                nome_do_tipo(ultima->tipo_declarado)));
+                nome_do_tipo(ultima->tipo_declarado)), "main");
         }
         if (ultima->filho[0] != nullptr) {
-            erro_semantico(ultima->linha, "a função main deve ser declarada como void main(void), sem parâmetros");
+            erro_semantico(ultima->linha, "a função main deve ser declarada como void main(void), sem parâmetros", "main");
         }
     }
 
@@ -224,7 +238,7 @@ private:
     bool inserir_ou_avisar(NoArvore* no, const Simbolo& simbolo) {
         if (Simbolo* anterior = tabela.buscar_no_escopo_atual(simbolo.nome)) {
             erro_semantico(no->linha, std::format(
-                "o nome '{}' já foi declarado neste escopo ({})", simbolo.nome, onde_foi_declarado(*anterior)));
+                "o nome '{}' já foi declarado neste escopo ({})", simbolo.nome, onde_foi_declarado(*anterior)), simbolo.nome);
             return false;
         }
         no->simbolo = tabela.inserir(simbolo);
@@ -233,7 +247,7 @@ private:
 
     // ---- Comandos ----
 
-    // Bloco { }. O corpo da função usa o escopo dela (abrir_escopo = false); blocos internos abrem o seu.
+    // Bloco { }: o corpo da função usa o escopo dela; blocos internos abrem um novo.
     void analisar_composto(NoArvore* no, bool abrir_escopo) {
         if (abrir_escopo) {
             tabela.entrar_escopo(std::format("{} > bloco da linha {}", tabela.nome_do_escopo_atual(), no->linha));
@@ -293,11 +307,11 @@ private:
         if (no_da_funcao_atual->tipo_declarado == TipoDado::Void) {
             if (valor != nullptr) {
                 erro_semantico(no->linha, std::format(
-                    "a função '{}' é void e não pode retornar um valor; use só \"return;\"", funcao));
+                    "a função '{}' é void e não pode retornar um valor; use só \"return;\"", funcao), "return");
             }
         } else if (valor == nullptr) {
             erro_semantico(no->linha, std::format(
-                "a função '{}' retorna int, então o return precisa de um valor", funcao));
+                "a função '{}' retorna int, então o return precisa de um valor", funcao), "return");
         } else {
             exigir_inteiro(tipo_do_valor, valor, std::format("o valor retornado pela função '{}'", funcao));
         }
@@ -327,7 +341,7 @@ private:
 
         if (simbolo->categoria == CategoriaSimbolo::Funcao) {
             erro_semantico(no->linha, std::format(
-                "'{}' é uma função e só pode ser usada numa chamada, como {}(...)", no->nome, no->nome));
+                "'{}' é uma função e só pode ser usada numa chamada, como {}(...)", no->nome, no->nome), no->nome);
             return TipoDado::Erro;
         }
         return simbolo->tipo;  // int, int[] ou Erro (variável declarada como void)
@@ -340,14 +354,14 @@ private:
         if (simbolo == nullptr) return TipoDado::Erro;
 
         if (simbolo->categoria == CategoriaSimbolo::Funcao) {
-            erro_semantico(no->linha, std::format("'{}' é uma função e não pode ser indexada", no->nome));
+            erro_semantico(no->linha, std::format("'{}' é uma função e não pode ser indexada", no->nome), no->nome + "[");
             return TipoDado::Erro;
         }
         if (simbolo->tipo == TipoDado::Erro) return TipoDado::Erro;  // erro já avisado na declaração
         if (simbolo->tipo != TipoDado::VetorInteiro) {
             erro_semantico(no->linha, std::format(
                 "'{}' não é um vetor e não pode ser indexado (foi declarado como {} na linha {})",
-                no->nome, nome_do_tipo(simbolo->tipo), simbolo->linha_da_declaracao));
+                no->nome, nome_do_tipo(simbolo->tipo), simbolo->linha_da_declaracao), no->nome + "[");
             return TipoDado::Erro;
         }
 
@@ -372,7 +386,7 @@ private:
         if (simbolo->categoria != CategoriaSimbolo::Funcao) {
             erro_semantico(no->linha, std::format(
                 "'{}' não pode ser chamado, pois não é uma função (foi declarado {})",
-                no->nome, onde_foi_declarado(*simbolo)));
+                no->nome, onde_foi_declarado(*simbolo)), no->nome + "(");
             return TipoDado::Erro;
         }
 
@@ -389,7 +403,7 @@ private:
             // Com a quantidade errada não dá para parear argumentos e parâmetros.
             erro_semantico(chamada->linha, std::format(
                 "a função '{}' espera {}, mas recebeu {}", funcao.nome,
-                contar(parametros.size(), "argumento", "argumentos"), argumentos.size()));
+                contar(parametros.size(), "argumento", "argumentos"), argumentos.size()), funcao.nome);
             return;
         }
 
@@ -399,13 +413,13 @@ private:
             const TipoDado recebido = tipos_dos_argumentos[i];
 
             if (esperado == TipoDado::Inteiro) {
-                exigir_inteiro(recebido, argumentos[i], o_que);
+                exigir_inteiro(recebido, argumentos[i], o_que, funcao.nome);
             } else if (esperado == TipoDado::VetorInteiro && recebido != TipoDado::VetorInteiro &&
                        recebido != TipoDado::Erro) {
                 // int a[] recebe o endereço: o argumento precisa ser o nome de um vetor, sem índice.
                 erro_semantico(argumentos[i]->linha, std::format(
                     "{} deve ser um vetor (int[]), mas é {}", o_que,
-                    descrever_tipo_encontrado(argumentos[i], recebido)));
+                    descrever_tipo_encontrado(argumentos[i], recebido)), funcao.nome);
             }
         }
     }
@@ -432,17 +446,19 @@ private:
         if (tipo_do_destino == TipoDado::VetorInteiro) {
             erro_semantico(no->linha, std::format(
                 "não é possível atribuir ao vetor '{}' inteiro; atribua a um elemento, como {}[i] = ...",
-                destino->nome, destino->nome));
+                destino->nome, destino->nome), destino->nome);
         }
         exigir_inteiro(tipo_do_valor, no->filho[1], std::format("o valor atribuído a '{}'", destino->nome));
         return TipoDado::Inteiro;
     }
 
-    // Exige int; o tipo Erro passa em silêncio porque o problema já foi avisado.
-    void exigir_inteiro(TipoDado tipo, const NoArvore* expressao, const std::string& o_que) {
+    // Exige int (o tipo Erro passa: já foi avisado). Nos argumentos, o trecho marcado é o nome da função.
+    void exigir_inteiro(TipoDado tipo, const NoArvore* expressao, const std::string& o_que,
+                        const std::string& trecho = "") {
         if (tipo == TipoDado::Inteiro || tipo == TipoDado::Erro) return;
         erro_semantico(expressao->linha, std::format(
-            "{} deve ser int, mas é {}", o_que, descrever_tipo_encontrado(expressao, tipo)));
+            "{} deve ser int, mas é {}", o_que, descrever_tipo_encontrado(expressao, tipo)),
+            trecho.empty() ? trecho_da_expressao(expressao) : trecho);
     }
 
     // Explica o tipo errado com uma dica, nos dois casos mais comuns.
@@ -463,11 +479,11 @@ private:
         if (simbolo == nullptr) {
             if (nao_declarados_avisados.insert(no->nome).second) {
                 if (no->expressao == TipoExpressao::Chamada) {
-                    erro_semantico(no->linha, std::format("a função '{}' não foi declarada", no->nome));
+                    erro_semantico(no->linha, std::format("a função '{}' não foi declarada", no->nome), no->nome + "(");
                 } else if (no->expressao == TipoExpressao::VetorIndexado) {
-                    erro_semantico(no->linha, std::format("o vetor '{}' não foi declarado", no->nome));
+                    erro_semantico(no->linha, std::format("o vetor '{}' não foi declarado", no->nome), no->nome + "[");
                 } else {
-                    erro_semantico(no->linha, std::format("a variável '{}' não foi declarada", no->nome));
+                    erro_semantico(no->linha, std::format("a variável '{}' não foi declarada", no->nome), no->nome);
                 }
             }
             return nullptr;

@@ -6,8 +6,7 @@
 
 #include "arvore.h"
 
-// Programas C- com o código-fonte e a árvore montada à mão, no lugar do parser.
-// O código-fonte fica junto para as mensagens de erro mostrarem a linha.
+// Programas de exemplo: o código-fonte (para as mensagens mostrarem a linha) e a árvore montada à mão.
 struct ProgramaDeExemplo {
     std::string nome;          // usado na linha de comando: semantico <nome>
     std::string descricao;

@@ -19,9 +19,8 @@ std::string rotulo_da_funcao(const std::string& nome) { return "f_" + nome; }
 std::string rotulo_do_epilogo(const std::string& nome) { return "f_" + nome + "_fim"; }
 std::string rotulo_do_nome(const std::string& nome) { return "nome_" + nome; }
 
-// Endereço de uma variável int: o rótulo na área global, ou relativo ao $fp do quadro atual.
-//   parâmetro: $fp + 8 + deslocamento  (acima do $ra e do $fp antigo)
-//   local:     $fp - (deslocamento + tamanho)
+// Endereço de uma variável: o rótulo (global), $fp + 8 + deslocamento (parâmetro, acima do $ra e do $fp
+// antigo) ou $fp - (deslocamento + tamanho) (local).
 std::string endereco(const Simbolo& variavel) {
     switch (variavel.armazenamento) {
         case Armazenamento::Global:    return rotulo_da_global(variavel.nome);
@@ -49,10 +48,13 @@ public:
         gerar_rotinas_de_erro();
     }
 
+    int instrucoes_escritas() const { return quantidade_de_instrucoes; }
+
 private:
     std::ostream& saida;
     int ultima_linha_comentada = 0;
     int contador_de_rotulos = 0;
+    int quantidade_de_instrucoes = 0;
     const Simbolo* funcao_atual = nullptr;  // o return precisa saber para qual epílogo pular
 
     // O que as rotinas de erro do fim do programa precisam incluir.
@@ -64,6 +66,7 @@ private:
     // Uma instrução por linha, com o mnemônico e o comentário alinhados em colunas.
     void instrucao(const std::string& mnemonico, const std::string& operandos = "",
                    const std::string& comentario = "") {
+        quantidade_de_instrucoes++;
         std::string linha = operandos.empty() ? "        " + mnemonico
                                               : std::format("        {:<8}{}", mnemonico, operandos);
         if (!comentario.empty()) {
@@ -75,7 +78,7 @@ private:
     void rotulo(const std::string& nome) { saida << nome << ":\n"; }
     void comentario(const std::string& texto) { saida << "        # " << texto << "\n"; }
 
-    // Antes do código de cada linha do C-, mostra a linha original (uma vez só, mesmo com vários comandos nela).
+    // Comenta cada linha do C- antes do código dela (uma vez só por linha).
     void comentar_linha(int linha) {
         if (linha == ultima_linha_comentada) return;
         ultima_linha_comentada = linha;
@@ -87,7 +90,8 @@ private:
     void gerar_cabecalho(const std::string& nome_do_programa) {
         saida << "# Programa C- \"" << nome_do_programa << "\" compilado para MIPS.\n";
         saida << "# Para executar, na raiz do repositório:\n";
-        saida << "#   java -jar gerador/ferramentas/Mars4_5.jar nc gerador/saidas/" << nome_do_programa << ".asm\n\n";
+        // Caminho genérico: o .asm pode estar em gerador/saidas ou onde o compilador o gravou.
+        saida << "#   java -jar gerador/ferramentas/Mars4_5.jar nc caminho/para/" << nome_do_programa << ".asm\n\n";
     }
 
     // As globais ficam no .data, cada uma com o seu rótulo, começando com zero.
@@ -195,8 +199,7 @@ private:
         instrucao("j", rotulo_do_epilogo(funcao_atual->nome), "sai da função");
     }
 
-    // if (c) s1 else s2:  c; se c == 0 pula para o senão; s1; pula o senão; senão: s2; fim.
-    // Cada if e cada while ganha um número, para os seus rótulos não se repetirem no programa.
+    // if (c) s1 else s2: se c == 0 pula para o senão. Cada if/while numera os rótulos para não repeti-los.
     void gerar_se(const NoArvore* no) {
         comentar_linha(no->linha);
         const int numero = ++contador_de_rotulos;
@@ -262,8 +265,7 @@ private:
         }
     }
 
-    // O índice (em $t0) precisa estar entre 0 e elementos - 1. Só dá para conferir nos vetores declarados:
-    // o parâmetro int a[] recebe só o endereço, sem o tamanho.
+    // Índice (em $t0) entre 0 e elementos - 1; o parâmetro int a[] não tem o tamanho e não é conferido.
     void gerar_verificacao_do_indice(const NoArvore* no) {
         const Simbolo& vetor = *no->simbolo;
         if (vetor.elementos == 0) return;
@@ -277,9 +279,8 @@ private:
 
     // ---- Erros em tempo de execução ----
 
-    // Rotinas que o código acima chama quando encontra um erro: mostram a mensagem e encerram com código 1.
-    // Ficam no fim do programa, num segundo .data/.text, e só aparecem se algum teste precisar delas.
-    // As mensagens são só ASCII porque o MARS imprime cada byte da string como um caractere (acentos saem trocados).
+    // Rotinas de erro (mensagem e código de saída 1), no fim do programa e só as que forem usadas.
+    // Mensagens sem acento: o MARS imprime cada byte como um caractere.
     void gerar_rotinas_de_erro() {
         if (!usa_divisao && vetores_verificados.empty()) return;
 
@@ -345,7 +346,7 @@ private:
         instrucao("syscall");
     }
 
-    // Temporários na pilha (como no TINY): guardam um valor enquanto o outro lado da operação é calculado.
+    // Temporários na pilha, como no TINY.
     void empilhar(const std::string& registrador, const std::string& o_que) {
         instrucao("addiu", "$sp, $sp, -4");
         instrucao("sw", registrador + ", 0($sp)", "empilha " + o_que);
@@ -356,7 +357,7 @@ private:
         instrucao("addiu", "$sp, $sp, 4");
     }
 
-    // "e1 op e2": e1 vai para a pilha enquanto e2 é calculado; depois e1 volta em $t1 e o resultado fica em $t0.
+    // e1 op e2: e1 espera na pilha enquanto e2 é calculado; o resultado fica em $t0.
     void gerar_operacao(const NoArvore* no) {
         const std::string operador = texto_do_operador(no->operador);
         gerar_expressao(no->filho[0]);
@@ -370,7 +371,7 @@ private:
             case Operador::Subtracao:     instrucao("sub", "$t0, $t1, $t0", "-"); break;
             case Operador::Multiplicacao: instrucao("mul", "$t0, $t1, $t0", "*"); break;
             case Operador::Divisao:
-                // No MIPS a divisão por zero não para o programa (o resultado fica indefinido), então testamos antes.
+                // No MIPS, dividir por zero não para o programa; por isso o teste antes.
                 usa_divisao = true;
                 instrucao("li", std::format("$a1, {}", no->linha), "linha do C-, para a mensagem de erro");
                 instrucao("beq", "$t0, $zero, erro_divisao_por_zero", "divisor zero: encerra com erro");
@@ -430,8 +431,8 @@ private:
         instrucao("add", "$t0, $t1, $t0", "endereço de " + no->nome + "[índice]");
     }
 
-    // f(e1, ..., en): reserva 4n bytes, grava cada argumento na sua posição (da esquerda para a direita),
-    // chama f e descarta os argumentos. O 1º argumento fica no endereço mais baixo, onde f espera $fp + 8.
+    // f(e1, ..., en): reserva 4n bytes, grava os argumentos da esquerda para a direita (o 1º fica em
+    // $fp + 8 de f), chama f e libera o espaço.
     void gerar_chamada(const NoArvore* no) {
         const Simbolo& funcao = *no->simbolo;
         if (funcao.pre_definida) {
@@ -446,7 +447,7 @@ private:
         }
         int posicao = 0;
         for (const NoArvore* argumento = no->filho[0]; argumento != nullptr; argumento = argumento->irmao) {
-            // Os temporários do argumento ficam abaixo de $sp e saem antes do sw, então 4i($sp) continua certo.
+            // Os temporários do argumento já saíram da pilha no sw, então 4i($sp) continua certo.
             gerar_expressao(argumento);
             instrucao("sw", std::format("$t0, {}($sp)", posicao * TAMANHO_INT),
                       std::format("{}º argumento", posicao + 1));
@@ -479,7 +480,7 @@ private:
 
 } // namespace
 
-bool gerar_codigo(const NoArvore* raiz, const std::string& caminho_saida) {
+bool gerar_codigo(const NoArvore* raiz, const std::string& caminho_saida, int* quantidade_de_instrucoes) {
     std::ofstream arquivo(caminho_saida);
     if (!arquivo) {
         reportar_erro(Etapa::GeracaoCodigo, 0,
@@ -489,5 +490,6 @@ bool gerar_codigo(const NoArvore* raiz, const std::string& caminho_saida) {
 
     GeradorMips gerador(arquivo);
     gerador.gerar_programa(raiz, std::filesystem::path(caminho_saida).stem().string());
+    if (quantidade_de_instrucoes != nullptr) *quantidade_de_instrucoes = gerador.instrucoes_escritas();
     return true;
 }

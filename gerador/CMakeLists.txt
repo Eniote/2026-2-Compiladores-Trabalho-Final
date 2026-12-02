@@ -2,7 +2,8 @@
 # Biblioteca separada para o compilador completo poder chamá-la depois do semântico.
 add_library(gerador_lib STATIC
         gerador_mips.cpp
-        mars.cpp)
+        mars.cpp
+        arvores_gerador.cpp)
 
 target_include_directories(gerador_lib PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(gerador_lib PUBLIC semantico_lib)
@@ -19,4 +20,5 @@ add_executable(testes_gerador testes.cpp)
 target_link_libraries(testes_gerador PRIVATE gerador_lib)
 target_compile_definitions(testes_gerador PRIVATE
         PASTA_DOS_TESTES="${CMAKE_CURRENT_SOURCE_DIR}/testes"
-        PASTA_TEMPORARIA="${CMAKE_CURRENT_BINARY_DIR}/testes_gerador")
+        # Não pode ter o nome do executável: fora do Windows ele não tem .exe e os dois colidiriam.
+        PASTA_TEMPORARIA="${CMAKE_CURRENT_BINARY_DIR}/arquivos_dos_testes")

@@ -1,6 +1,5 @@
-// Executável semantico: roda o semântico nos programas de exemplo.
+// Executável semantico: roda o semântico nos exemplos (o compilador completo é o compilador).
 //   semantico [--tabela] [--arvore] [--fonte] [--listar] [exemplos...]
-// Com o parser pronto: carregar_codigo_fonte(caminho); yyparse(); compilar(raiz, tabela, opcoes, std::cout);
 
 #include <iostream>
 #include <sstream>
@@ -59,7 +58,7 @@ bool processar_exemplo(const ProgramaDeExemplo& exemplo, const OpcoesDoCompilado
         imprimir_fonte_numerado(exemplo.codigo_fonte);
     }
 
-    // Aqui entra a raiz que o parser vai entregar.
+    // A árvore montada à mão faz o papel do parser (o executável compilador usa o parser de verdade).
     NoArvore* raiz = exemplo.montar_arvore();
     TabelaSimbolos tabela;
     const bool correto = compilar(raiz, tabela, opcoes, std::cout);

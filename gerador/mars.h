@@ -1,6 +1,7 @@
 #ifndef GERADOR_MARS_H
 #define GERADOR_MARS_H
 
+#include <functional>
 #include <string>
 
 // Execução do assembly gerado no simulador MARS (gerador/ferramentas/Mars4_5.jar), pela linha de comando.
@@ -15,5 +16,9 @@ bool mars_disponivel();
 // Devolve o código de saída: 0 = terminou bem, 1 = erro em tempo de execução, outro = falha ao rodar o MARS.
 int executar_no_mars(const std::string& caminho_asm, const std::string& arquivo_entrada = "",
                      const std::string& arquivo_saida = "");
+
+// Como executar_no_mars, mas passa cada linha da saída (sem o \n) para ao_ler_linha assim que ela sai.
+int executar_no_mars_linha_a_linha(const std::string& caminho_asm, const std::string& arquivo_entrada,
+                                   const std::function<void(const std::string&)>& ao_ler_linha);
 
 #endif // GERADOR_MARS_H

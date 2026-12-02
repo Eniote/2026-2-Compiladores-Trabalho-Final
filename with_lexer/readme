@@ -1,6 +1,14 @@
-bison -d sintatico.y
-flex lexer.l
-gcc sintatico.tab.c lex.yy.c -o analisador_cminus
-./analisador_cminus
+O léxico (lexer.l) e o sintático (sintatico.y) são gerados e compilados pelo CMake:
+no Windows, com o win_flex e o win_bison que o CMakeLists.txt da raiz baixa; no Linux,
+com o flex e o bison instalados no sistema. Os arquivos gerados (lexer.cpp,
+sintatico.tab.cpp e sintatico.tab.h) ficam na pasta de build.
 
-./analisador_cminus < teste.cm
+- alvo with_lexer: lista os tokens do common_files/input.txt (entrega 1)
+- biblioteca sintatico_lib: o léxico e o sintático, usados pelo compilador completo
+- alvo testes_sintatico: compara a árvore do parser com as árvores montadas à mão
+
+Como o parser monta a árvore e reporta os erros: compilador/INTEGRACAO_PARSER.md
+
+Decisão do léxico: o ID aceita letras e, depois da primeira, também dígitos
+([a-zA-Z][a-zA-Z0-9]*, ex.: x1), como o AFD da entrega 1 (no_lexer). O apêndice A
+do Louden define ID = letter letter*, só com letras.

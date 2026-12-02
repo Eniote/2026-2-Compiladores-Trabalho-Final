@@ -1,6 +1,6 @@
 # Programa C- "ordenacao" compilado para MIPS.
 # Para executar, na raiz do repositório:
-#   java -jar gerador/ferramentas/Mars4_5.jar nc gerador/saidas/ordenacao.asm
+#   java -jar gerador/ferramentas/Mars4_5.jar nc caminho/para/ordenacao.asm
 
         .data
 g_x: .space 40                          # int x[10] (linha 3)
