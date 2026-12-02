@@ -34,7 +34,7 @@ programa .cm → léxico → sintático → semântico ──► árvore anotada
                                          gerar_codigo(raiz, caminho)  ──►  programa.asm  ──►  MARS
 ```
 
-O gerador só precisa da raiz: as etiquetas do semântico (`no->simbolo`) dizem onde cada variável está e quantos bytes de locais cada função usa. Por isso nem o `arvore.h` nem o `Simbolo` precisaram mudar. Esse fluxo completo, `compilar()` → `gerar_codigo()` → MARS, está no executável [`compilador`](../compilador/README.md); quando o parser estiver ligado, ele só passa a começar pelo `yyparse()`.
+O gerador só precisa da raiz: as etiquetas do semântico (`no->simbolo`) dizem onde cada variável está e quantos bytes de locais cada função usa. Por isso nem o `arvore.h` nem o `Simbolo` precisaram mudar. Esse fluxo completo, `yyparse()` → `compilar()` → `gerar_codigo()` → MARS, está no executável [`compilador`](../compilador/README.md).
 
 ---
 
@@ -46,7 +46,7 @@ O gerador só precisa da raiz: as etiquetas do semântico (`no->simbolo`) dizem 
 | `mars.h` / `mars.cpp` | Executa um `.asm` no MARS pela linha de comando (usado pelo `--executar`, pelos testes e pelo `compilador`, que lê a saída linha a linha). |
 | `main.cpp` | Executável `gerador`: compila os exemplos do semântico e grava `saidas/<exemplo>.asm`. |
 | `testes.cpp`, `testes/*.cm` | Executável `testes_gerador`: gera e roda cada programa no MARS, comparando a saída. |
-| `arvores_gerador.h` / `arvores_gerador.cpp` | As árvores montadas à mão dos programas de `testes/`, usadas pelos testes e pelo compilador. |
+| `arvores_gerador.h` / `arvores_gerador.cpp` | As árvores montadas à mão dos programas de `testes/`, usadas pelos testes (e comparadas com as do parser pelo `testes_sintatico`). |
 | `saidas/*.asm` | Assembly gerado para os exemplos `gcd` e `ordenacao`. |
 | `ferramentas/` | O simulador MARS e a licença dele. |
 
@@ -332,7 +332,7 @@ O alvo **`testes_gerador`** gera o `.asm` de cada programa, roda no MARS com ent
 | `testes/indice_fora_do_vetor.cm` | erro em execução, vetor local e global, índice negativo | `4` → mensagem e código 1 |
 | erro ao gravar | módulo de erros, `Etapa::GeracaoCodigo` | caminho inválido → `[Geração de código] ...` |
 
-Assim como no semântico, as árvores dos programas são montadas à mão (`montar_arvore.h`) enquanto o parser não as entrega. Se o Java não estiver instalado, os testes avisam e conferem só a geração dos `.asm`.
+Assim como no semântico, as árvores dos programas são montadas à mão (`montar_arvore.h`), e o `testes_sintatico` confere que o parser monta as mesmas a partir dos `.cm`. Se o Java não estiver instalado, os testes avisam e conferem só a geração dos `.asm`.
 
 ---
 

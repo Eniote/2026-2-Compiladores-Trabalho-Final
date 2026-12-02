@@ -22,10 +22,10 @@ Implementação de um compilador para uma linguagem simplicicada
 - diagrams ⇾ guarda as imagens e arquivos .dot usados dos diagramas para a primeira parte do projeto
 - env_test ⇾ um pequeno programa gerado por IA para confirmar que o anbiente esta configurado corretamente. Se esse programa rodar o resto do projeto em cpp deve rodar
 - no_lexer ⇾ a primeira parte do projeto em que separamos um subconjunto da BNF para criar manualmente o AFD minimo e implementa-lo em cpp. Aque esta guardado o programa em cpp e um .md com mais detalhes
-- with_lexer ⇾ a segunda parte do projeto onde implementamos o resto da BNF o input e output desse subprojeto deve ficar na root para que possa ser usado pelas etapas seguintes
+- with_lexer ⇾ a segunda parte do projeto onde implementamos o resto da BNF o input e output desse subprojeto deve ficar na root para que possa ser usado pelas etapas seguintes. Tem o léxico (Flex) e o sintático (Bison) usados pelo compilador completo; o readme da pasta explica como são compilados
 - semantico ⇾ a terceira parte do projeto: o analisador semântico do C- e o módulo de tratamento de erros. Os detalhes estão no README.md da pasta
 - gerador ⇾ a geração de código MIPS (última etapa do compilador) e o simulador MARS, em gerador/ferramentas. Os detalhes estão no README.md da pasta
-- compilador ⇾ o compilador completo: o executável que liga as etapas (árvore → semântico → MIPS → execução no MARS) e a interface de erros. Tem também o guia para ligar o parser (INTEGRACAO_PARSER.md). Os detalhes estão no README.md da pasta
+- compilador ⇾ o compilador completo: o executável que liga as etapas (árvore → semântico → MIPS → execução no MARS) e a interface de erros. Tem também a explicação de como o parser se liga a ele (INTEGRACAO_PARSER.md). Os detalhes estão no README.md da pasta
 
 ## Como configurar e executar o projeto
 
@@ -42,13 +42,13 @@ Implementação de um compilador para uma linguagem simplicicada
 - pessa para compilar e executar
 
 #### Para rodar o compilador (entrega 3)
-- escolha o alvo `compilador` e passe o programa e as opções em *Run → Edit Configurations → Program arguments*, por exemplo `gcd --executar` ou `gcd --tabela --arvore`
-- para rodar os testes, escolha os alvos `testes_semantico`, `testes_gerador` e `testes_compilador`
+- escolha o alvo `compilador` e passe o programa e as opções em *Run → Edit Configurations → Program arguments*, por exemplo `../../semantico/testes/validos/gcd.cm --executar` ou `../../common_files/input.txt` (o caminho é relativo à pasta de build do alvo)
+- para rodar os testes, escolha os alvos `testes_sintatico`, `testes_semantico`, `testes_gerador` e `testes_compilador`
 - as opções e os exemplos estão no compilador/README.md
 
 
 ### Dependencias Externas
-- [winflexbison](https://github.com/lexxmark/winflexbison/releases/tag/v2.5.25) ⇾ a biblioteca do flex(o cmakefile esta configurado para adiciona-la altomaticamente)
+- [winflexbison](https://github.com/lexxmark/winflexbison/releases/tag/v2.5.25) ⇾ o flex e o bison (o cmakefile esta configurado para adiciona-los altomaticamente)
 - [Java](https://adoptium.net/) (8 ou mais novo) ⇾ para rodar o simulador MARS, que já está no repositório em gerador/ferramentas (só é necessário para executar o código MIPS gerado)
 - [graphviz](https://graphviz.org/download/) ⇾ para criar imagens dos diagramas apartir de um arquivo .dot (não é necessaio para rodar o codigo)
 
@@ -85,12 +85,17 @@ Na parte 3 (geração de código MIPS), os casos de teste e os programas C- usad
 **Os testes foram revisados pelos integrantes do grupo antes de entrarem no repositório.**
 
 ### Testes do compilador (compilador)
-Na parte 3 (compilador completo), os casos de teste de ponta a ponta foram gerados com IA. Isso inclui o arquivo `compilador/testes.cpp` (executável `testes_compilador`), que roda o compilador sobre os programas C- de `semantico/testes/` e `gerador/testes/`.
+Na parte 3 (compilador completo), os casos de teste de ponta a ponta foram gerados com IA. Isso inclui o arquivo `compilador/testes.cpp` (executável `testes_compilador`), que roda o compilador sobre os programas C- de `semantico/testes/` e `gerador/testes/`, e os programas C- curtos com erros léxicos e sintáticos que ele escreve.
+
+**Os testes foram revisados pelos integrantes do grupo antes de entrarem no repositório.**
+
+### Testes do sintático (with_lexer)
+Na parte 3 (ligação do parser ao compilador), o teste que compara a árvore montada pelo parser com as árvores montadas à mão foi gerado com IA. Isso inclui o arquivo `with_lexer/testes.cpp` (executável `testes_sintatico`), que usa os programas C- de `semantico/testes/` e `gerador/testes/`.
 
 **Os testes foram revisados pelos integrantes do grupo antes de entrarem no repositório.**
 
 ### Documentação das entregas 1, 2 e 3
-A documentação das três entregas (1: analisador léxico, 2: analisador sintático, 3: analisador semântico) foi gerada integralmente com IA. Isso inclui, por exemplo, o `parser_ll1/README.md`, o `semantico/README.md`, o `gerador/README.md`, o `compilador/README.md` e o `compilador/INTEGRACAO_PARSER.md`.
+A documentação das três entregas (1: analisador léxico, 2: analisador sintático, 3: analisador semântico) foi gerada integralmente com IA. Isso inclui, por exemplo, o `parser_ll1/README.md`, o `semantico/README.md`, o `gerador/README.md`, o `compilador/README.md`, o `compilador/INTEGRACAO_PARSER.md` e o `with_lexer/readme`.
 
 **Toda a documentação foi revisada pelos integrantes do grupo antes de entrar no repositório.**
 

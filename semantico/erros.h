@@ -9,7 +9,7 @@
 //   [Semântico] linha 11: a variável 'y' não foi declarada
 //       11 |     x = input(); y = input();
 //          |                  ^
-// No léxico e no sintático: reportar_erro(Etapa::Sintatica, yylineno, s, yytext) (ver INTEGRACAO_PARSER.md).
+// O léxico e o sintático (with_lexer/) passam também a coluna do token (ver INTEGRACAO_PARSER.md).
 
 // Execucao: erros do programa rodando no MARS.
 enum class Etapa { Lexica, Sintatica, Semantica, GeracaoCodigo, Execucao };

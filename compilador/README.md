@@ -1,8 +1,8 @@
 # Entrega 3 – Compilador do C-
 
-O executável **`compilador`** liga as etapas do compilador simplificado do C- num fluxo só, como o `main.c` do TINY (apêndice B do Louden): lê o programa `.cm`, obtém a árvore sintática, roda o [semântico](../semantico/README.md), gera o assembly MIPS com o [gerador](../gerador/README.md) e, se pedido, executa o programa no simulador MARS.
+O executável **`compilador`** liga as etapas do compilador simplificado do C- num fluxo só, como o `main.c` do TINY (apêndice B do Louden): lê o programa `.cm` com o léxico e o sintático (`with_lexer/`), roda o [semântico](../semantico/README.md) na árvore, gera o assembly MIPS com o [gerador](../gerador/README.md) e, se pedido, executa o programa no simulador MARS.
 
-**Sumário:** [Onde o compilador entra](#onde-o-compilador-entra) · [Arquivos](#organização-dos-arquivos) · [Como executar](#como-executar) · [Exemplo: gcd](#exemplo-completo-gcd) · [Interface de erros](#interface-de-erros) · [Ponto de encaixe do parser](#ponto-de-encaixe-do-parser) · [Testes](#testes) · [Uso de IA](#uso-de-ia)
+**Sumário:** [Onde o compilador entra](#onde-o-compilador-entra) · [Arquivos](#organização-dos-arquivos) · [Como executar](#como-executar) · [Exemplo: gcd](#exemplo-completo-gcd) · [Interface de erros](#interface-de-erros) · [De onde vem a árvore](#de-onde-vem-a-árvore) · [Testes](#testes) · [Uso de IA](#uso-de-ia)
 
 ## Onde o compilador entra
 
@@ -10,7 +10,7 @@ O executável **`compilador`** liga as etapas do compilador simplificado do C- n
 compilador gcd.cm
    │
    ▼
-obter_arvore (origem_da_arvore.h) ── hoje: árvore montada à mão; depois: yyparse()
+obter_arvore (origem_da_arvore.h) ── léxico e sintático (with_lexer/): yyparse()
    │                                 erros léxicos e sintáticos ──► erros.h
    ▼
 compilar (semântico) ── tabela de símbolos, tipos ──► erros.h
@@ -30,12 +30,12 @@ Os executáveis `semantico` e `gerador` continuam existindo, como ferramentas de
 | Arquivo | Conteúdo |
 |---|---|
 | `main.cpp` | O driver: lê a linha de comando e chama as etapas na ordem. |
-| `origem_da_arvore.h` / `origem_da_arvore.cpp` | O único lugar que sabe de onde vem a árvore (o ponto de encaixe do parser). |
+| `origem_da_arvore.h` / `origem_da_arvore.cpp` | O único lugar que sabe de onde vem a árvore: lê o `.cm` com o parser de `with_lexer/`. |
 | `execucao.h` / `execucao.cpp` | Roda o `.asm` no MARS e transforma as mensagens de erro do programa em erros da etapa Execução. |
 | `testes.cpp` | Executável `testes_compilador`, com os testes de ponta a ponta. |
-| `INTEGRACAO_PARSER.md` | Guia para ligar o parser ao compilador. |
+| `INTEGRACAO_PARSER.md` | Como o parser monta a árvore e reporta os erros. |
 
-Fora desta pasta, o compilador só acrescentou ao que já existia: o trecho marcado com `^^^^`, as cores e a etapa Execução no `semantico/erros.h`, a opção `mostrar_relatorio` no `compilar()`, a contagem de instruções no `gerar_codigo()` e a leitura linha a linha da saída do MARS no `gerador/mars.h`.
+Fora desta pasta, o compilador só acrescentou ao que já existia: o trecho marcado com `^^^^`, as cores e a etapa Execução no `semantico/erros.h`, a opção `mostrar_relatorio` no `compilar()`, a contagem de instruções no `gerar_codigo()` e a leitura linha a linha da saída do MARS no `gerador/mars.h`. No `with_lexer/`, o parser passou a montar a árvore do contrato, a reportar os erros pelo `erros.h` e a ser compilado pelo CMake ([INTEGRACAO_PARSER.md](INTEGRACAO_PARSER.md)).
 
 ## Como executar
 
@@ -55,7 +55,7 @@ compilador <programa.cm> [opções]
 ```
 
 - **Código de saída:** `0` se compilou (e, com `--executar`, o programa terminou bem); `1` se houve erro no programa, em qualquer etapa; `2` se a linha de comando está errada (opção desconhecida, arquivo que não existe).
-- **Enquanto o parser não está ligado**, o programa pode ser um dos `.cm` de `semantico/testes/` e `gerador/testes/`, pelo caminho ou só pelo nome: `compilador gcd`, `compilador ../semantico/testes/validos/gcd.cm`. Detalhes em [Ponto de encaixe do parser](#ponto-de-encaixe-do-parser).
+- **O programa** é o caminho do `.cm`, completo ou relativo à pasta em que o compilador roda. No CLion, essa pasta é a de build do alvo (`cmake-build-debug/compilador`), então os exemplos do repositório ficam em `../../semantico/testes/validos/gcd.cm`, `../../gerador/testes/tabuada.cm`...
 - **`--executar` e `--entrada`** precisam do Java (8 ou mais novo); o MARS já está no repositório, em `gerador/ferramentas/`.
 - **Fora do CLion** (num terminal), a pasta `bin` do MinGW usado na compilação precisa estar no `PATH`. Se outro MinGW vier antes (por exemplo, o do Git Bash), o executável carrega a biblioteca do C++ errada e fecha sem mensagem.
 
@@ -86,7 +86,6 @@ void main(void)
 
 ```
 Compilando gcd.cm
-aviso: o parser ainda não está ligado; usando a árvore montada à mão de gcd.cm
 
 == Tabela de símbolos ==
 
@@ -193,7 +192,7 @@ Todas as etapas mostram os erros pelo mesmo módulo ([`semantico/erros.h`](../se
 
 ### Semântico
 
-`compilador gcd_sem_declaracoes` (o `common_files/input.txt` com o `return` corrigido):
+`compilador gcd_sem_declaracoes.cm` (o `common_files/input.txt` com o `return` corrigido):
 
 ```
 [Semântico] linha 11: a variável 'x' não foi declarada
@@ -207,7 +206,7 @@ Todas as etapas mostram os erros pelo mesmo módulo ([`semantico/erros.h`](../se
 O código MIPS não foi gerado.
 ```
 
-Outros exemplos, do `compilador com_erros` (12 erros de tipos diferentes):
+Outros exemplos, do `compilador com_erros.cm` (12 erros de tipos diferentes):
 
 ```
 [Semântico] linha 3: o nome 'total' já foi declarado neste escopo (como variável, na linha 2)
@@ -226,36 +225,40 @@ Outros exemplos, do `compilador com_erros` (12 erros de tipos diferentes):
 
 ### Sintático
 
-Enquanto o parser não está ligado, o único erro desta etapa é pedir um `.cm` que não tem árvore montada à mão:
+O parser diz o que era esperado e marca o token encontrado no lugar ([detalhes no INTEGRACAO_PARSER.md](INTEGRACAO_PARSER.md#5-erros-léxicos-e-sintáticos)). `compilador input.txt` (o `common_files/input.txt`, o gcd do enunciado com o `return` errado):
 
 ```
-[Sintático] o parser ainda não está ligado e não há árvore montada à mão para 'teste' (há para: gcd, ordenacao, ...)
+[Sintático] linha 6: era esperado ')' antes de ','
+     6 |     else return(v, u-u/v*v);
+       |                  ^
 
 1 erro encontrado (Sintático: 1).
 O código MIPS não foi gerado.
 ```
 
-Com o parser ligado, os erros dele saem no mesmo formato ([INTEGRACAO_PARSER.md](INTEGRACAO_PARSER.md#5-erros-léxicos-e-sintáticos)), por exemplo:
-
-```
-[Sintático] linha 6: syntax error, unexpected T_ELSE, expecting ';'
-     6 |     if (v == 0) return u else return v;
-       |                          ^^^^
-```
+O parser para no primeiro erro de sintaxe. Quando muita coisa caberia no lugar, a mensagem diz só que o token não era esperado, ou que o arquivo terminou antes do fim do programa.
 
 ### Léxico
 
-Também depende do parser estar ligado. Um caractere que não pertence ao C- ficaria assim:
+Um caractere que não pertence ao C- e um comentário sem o `*/` são erros léxicos. O léxico avisa e continua, então um erro léxico pode vir junto de um sintático:
 
 ```
 [Léxico] linha 3: caractere inválido '@'
      3 |     x = 2 @ 3;
        |           ^
+[Sintático] linha 3: era esperado ';' antes de '3'
+     3 |     x = 2 @ 3;
+       |             ^
+
+2 erros encontrados (Léxico: 1, Sintático: 1).
+O código MIPS não foi gerado.
 ```
+
+Com erro léxico ou sintático, o semântico não roda, porque a árvore pode estar incompleta.
 
 ### Geração de código
 
-`compilador gcd -o pasta_que_nao_existe/gcd.asm`:
+`compilador gcd.cm -o pasta_que_nao_existe/gcd.asm`:
 
 ```
 [Geração de código] não foi possível criar o arquivo de saída 'pasta_que_nao_existe/gcd.asm'
@@ -292,28 +295,17 @@ O programa terminou com erro em tempo de execução.
 
 Rodando o `.asm` direto no MARS, sem o compilador, a mesma mensagem aparece como o programa a escreve: `Erro na linha 4: tentativa de dividir por zero`.
 
-## Ponto de encaixe do parser
+## De onde vem a árvore
 
-O parser (pasta `with_lexer/`) ainda não está ligado ao compilador. Para o resto do fluxo funcionar desde já, a árvore vem de um único lugar, o [`origem_da_arvore.h`](origem_da_arvore.h):
+A árvore vem de um único lugar, o [`origem_da_arvore.h`](origem_da_arvore.h):
 
 ```cpp
-std::string localizar_fonte(const std::string& argumento);
 NoArvore* obter_arvore(const std::string& caminho_do_fonte);
 ```
 
-- **Hoje:** `obter_arvore` usa uma das árvores montadas à mão para os programas de `semantico/testes/` e `gerador/testes/` (`arvores_semantico.cpp` e `arvores_gerador.cpp`), escolhida pelo nome do arquivo: `gcd.cm` usa a árvore de `validos/gcd.cm`. Como atalho, `localizar_fonte` aceita só o nome (`compilador gcd`). O compilador avisa que a árvore é a montada à mão, porque editar o `.cm` não muda essa árvore.
-- **Com o parser ligado:** `obter_arvore` passa a abrir o arquivo e chamar o `yyparse()`, devolvendo a raiz que ele montou, e `localizar_fonte` devolve o próprio argumento. O `main.cpp` não muda.
+Ela abre o `.cm` e chama o parser de `with_lexer/` (`analisar_sintaticamente`, que roda o `yyparse()`), devolvendo a raiz que ele montou, ou `nullptr` se houve erro de sintaxe. Os erros léxicos e sintáticos já foram para o `erros.h`.
 
-```cpp
-NoArvore* obter_arvore(const std::string& caminho_do_fonte) {
-    yyin = fopen(caminho_do_fonte.c_str(), "r");
-    yyparse();      // os erros léxicos e sintáticos vão para o reportar_erro do erros.h
-    fclose(yyin);
-    return raiz;    // a raiz que a ação da regra program guardou
-}
-```
-
-O que o parser precisa entregar (a árvore, a linha de cada nó, a ação de cada regra da gramática e o uso do `erros.h`) está no [INTEGRACAO_PARSER.md](INTEGRACAO_PARSER.md).
+As árvores montadas à mão (`semantico/arvores_semantico.cpp` e `gerador/arvores_gerador.cpp`) continuam nos testes do semântico e do gerador, e o `testes_sintatico` confere que o parser monta exatamente essas árvores a partir dos mesmos `.cm`. Como o parser monta cada nó e reporta os erros está no [INTEGRACAO_PARSER.md](INTEGRACAO_PARSER.md).
 
 ## Testes
 
@@ -322,17 +314,18 @@ O alvo **`testes_compilador`** roda o executável `compilador` em cada programa,
 | Casos | O que confere |
 |---|---|
 | `gcd`, `ordenacao`, `precedencia`, `tabuada`, `funcoes`, `vetores` | compila (código 0) e a saída no MARS, com entradas fixas |
-| `escopos`, o caminho completo de um `.cm` | compila (código 0) |
+| `escopos` | compila (código 0) |
 | `divisao_por_zero`, `indice_fora_do_vetor` | erro de execução: a mensagem com a linha do C- e o `^^^^`, o resumo e o código 1 |
 | os 11 programas de `semantico/testes/erros/` | a quantidade de erros semânticos no resumo, o aviso de que o `.asm` não foi gerado e o código 1 |
-| `.cm` sem árvore montada, `-o` numa pasta que não existe | o erro da etapa (sintático, geração de código) e o código 1 |
+| `common_files/input.txt` e 4 programas curtos que o teste escreve (`;` faltando, caractere inválido, erro léxico e sintático na mesma linha, comentário sem `*/`) | a mensagem com a linha e o `^^^^`, o resumo por etapa e o código 1 |
+| `-o` numa pasta que não existe | o erro da geração de código e o código 1 |
 | sem argumentos, opção desconhecida, arquivo que não existe | a explicação e o código 2 |
 
-As mensagens de cada erro semântico são conferidas uma a uma pelo `testes_semantico`; aqui o foco é o fluxo do compilador inteiro. Sem o Java, os casos que executam no MARS são pulados.
+As mensagens de cada erro semântico são conferidas uma a uma pelo `testes_semantico`, e a árvore do parser, nó a nó, pelo `testes_sintatico`; aqui o foco é o fluxo do compilador inteiro. Sem o Java, os casos que executam no MARS são pulados.
 
 ## Uso de IA
 
-Esta documentação, o [INTEGRACAO_PARSER.md](INTEGRACAO_PARSER.md) e os casos de teste do compilador (`testes.cpp`) foram gerados com IA e **revisados pelos integrantes do grupo**. Os detalhes estão na seção "Disclamer de Uso de IA" do [README principal](../README.md).
+Esta documentação, o [INTEGRACAO_PARSER.md](INTEGRACAO_PARSER.md) e os casos de teste do compilador (`testes.cpp`, com os programas curtos com erros léxicos e sintáticos que ele escreve) foram gerados com IA e **revisados pelos integrantes do grupo**. Os detalhes estão na seção "Disclamer de Uso de IA" do [README principal](../README.md).
 
 ## Referências
 

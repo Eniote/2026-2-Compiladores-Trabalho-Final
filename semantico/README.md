@@ -19,7 +19,7 @@ Parte 3 do trabalho (compilador simplificado para o C- do apêndice A do Louden)
 | Tabela de símbolos | Pilha de escopos, cada escopo com a sua tabela hash (Louden, seção 6.3). |
 | Erros | Não para no primeiro erro: mostra todos, com a linha e o trecho do código, e um resumo no fim. Com erro, não segue para a geração de código. |
 | Itens tratados | Os obrigatórios (declaração de variáveis e controle de tipos) e os extras: escopos, funções pré-definidas, argumentos das chamadas, chamar o que não é função, `return` coerente, função `void` em expressão e `void main(void)` no fim. |
-| Testes | Como o parser ainda não devolve a árvore, as árvores dos programas de teste são montadas à mão ([`montar_arvore.h`](montar_arvore.h)). Os mesmos programas estão em `testes/*.cm`, para serem usados quando o parser estiver pronto. |
+| Testes | As árvores dos programas de teste são montadas à mão ([`montar_arvore.h`](montar_arvore.h)), o que permitiu testar o semântico antes do parser. Os mesmos programas estão em `testes/*.cm`, e o `testes_sintatico` confere que o parser monta essas mesmas árvores. |
 
 ---
 
@@ -59,7 +59,7 @@ O semântico só recebe a raiz da árvore: ele não lê o arquivo `.cm` nem conh
 | `montar_arvore.h` / `montar_arvore.cpp` | Funções curtas para montar árvores à mão (fazem o papel do parser nos exemplos e testes). |
 | `exemplos.h` / `exemplos.cpp` | Programas de exemplo (código-fonte + árvore). |
 | `main.cpp` | Executável `semantico`, que roda os exemplos. |
-| `arvores_semantico.h` / `arvores_semantico.cpp` | As árvores montadas à mão dos programas de `testes/`, usadas pelos testes e pelo compilador. |
+| `arvores_semantico.h` / `arvores_semantico.cpp` | As árvores montadas à mão dos programas de `testes/`, usadas pelos testes (e comparadas com as do parser pelo `testes_sintatico`). |
 | `testes.cpp` | Executável `testes_semantico`, com os casos de teste. |
 | `testes/validos/*.cm`, `testes/erros/*.cm` | Programas C- dos testes. |
 
@@ -91,22 +91,24 @@ A organização segue o `TreeNode` do compilador TINY (Louden, `globals.h`): cad
 - Todo nó precisa da `linha`, que aparece nas mensagens de erro.
 - Os campos `tipo` e `simbolo` são preenchidos pelo semântico (anotações).
 
-### Como o parser (`sintatico.y`) deve usar
+### Como o parser (`sintatico.y`) usa
 
-- Incluir `arvore.h` e declarar `%union { NoArvore* no; ... }`. Os não-terminais que geram nós ficam com `%type <no>`.
-- O header usa `std::string`, então o código gerado pelo Bison precisa ser compilado como **C++** (com `g++`, ou gerando `sintatico.tab.cpp`). Hoje o `sintatico.y` é compilado com `gcc`.
-- O léxico precisa entregar o texto do `ID`, o valor do `NUM` e a linha (`yylineno`).
-- Listas com `adicionar_irmao`, e a raiz guardada numa variável global do parser (como o `savedTree` do TINY), por exemplo:
+- Inclui `arvore.h` (no `%code requires`) e declara `%union { NoArvore *node; ... }`. Os não-terminais que geram nós ficam com `%type <node>`.
+- O header usa `std::string`, então o código gerado pelo Bison é compilado como **C++** (`sintatico.tab.cpp`, gerado pelo CMake).
+- O léxico entrega o texto do `ID`, o valor do `NUM` e a posição de cada token (`yylloc`), de onde vem a linha de cada nó.
+- Listas com `adicionar_irmao`, e a raiz guardada numa variável global do parser (como o `savedTree` do TINY):
 
 ```
-declaration_list : declaration_list declaration { $$ = adicionar_irmao($1, $2); }
-                 | declaration                  { $$ = $1; }
-                 ;
-program          : declaration_list             { raiz_da_arvore = $1; }
-                 ;
+declaration_list:
+    declaration_list declaration { $$ = adicionar_irmao($1, $2); }
+    | declaration                { $$ = $1; }
+    ;
+program:
+    declaration_list { raiz_da_arvore = $1; $$ = $1; }
+    ;
 ```
 
-- Depois do `yyparse()`, a raiz vai para `compilar(raiz, tabela, opcoes, std::cout)` (`compilador.h`).
+- Depois do `yyparse()`, o executável `compilador` passa a raiz para `compilar(raiz, tabela, opcoes, std::cout)` (`compilador.h`). A ação de cada regra está no [INTEGRACAO_PARSER.md](../compilador/INTEGRACAO_PARSER.md#4-cada-regra-da-gramática-e-o-nó-que-ela-monta).
 
 ---
 
@@ -331,7 +333,7 @@ O `testes_semantico` roda 14 casos. Cada caso junta:
 
 O caso passa se os erros encontrados forem exatamente os esperados e as conferências baterem. Com `--mensagens`, as mensagens de cada caso aparecem na tela.
 
-Para adicionar um caso: crie o `.cm` na pasta certa, monte a árvore dele em `arvores_semantico.cpp` (seguindo as que já existem) e liste os erros esperados em `testes.cpp`. Quando o parser estiver pronto, a árvore montada à mão pode ser trocada pela que ele gera para o mesmo `.cm`.
+Para adicionar um caso: crie o `.cm` na pasta certa, monte a árvore dele em `arvores_semantico.cpp` (seguindo as que já existem) e liste os erros esperados em `testes.cpp`. O `testes_sintatico` confere que o parser monta essa mesma árvore a partir do `.cm`.
 
 ---
 

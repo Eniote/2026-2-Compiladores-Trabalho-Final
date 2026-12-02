@@ -6,7 +6,7 @@
 
 #include "arvore.h"
 
-// Árvores montadas à mão dos .cm de semantico/testes (usadas pelos testes e pelo compilador).
+// Árvores montadas à mão dos .cm de semantico/testes (usadas pelos testes; o testes_sintatico compara com as do parser).
 
 struct ArvoreMontada {
     std::string arquivo;   // o .cm que a árvore representa, relativo à pasta de testes da etapa

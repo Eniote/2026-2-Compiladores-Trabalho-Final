@@ -1,31 +1,26 @@
-# Como ligar o parser ao compilador
+# Integração do parser ao compilador
 
-Guia para quem está fazendo o léxico e o sintático (`with_lexer/`). O resto do compilador (semântico, geração de MIPS, execução no MARS e a interface de erros) já funciona com árvores montadas à mão. Para ligar o parser, ele precisa **entregar a raiz da árvore no formato do contrato** e **reportar os erros pelo `erros.h`**. Nada mais no compilador muda.
+Como o léxico e o sintático (`with_lexer/`) entregam a árvore ao resto do compilador (semântico, geração de MIPS, execução no MARS). São duas coisas: o parser **monta a árvore no formato do contrato** e **reporta os erros pelo `erros.h`**.
 
-**Sumário:** [Onde o parser se liga](#1-onde-o-parser-se-liga) · [O que entregar](#2-o-que-o-parser-entrega) · [A linha de cada nó](#3-a-linha-de-cada-nó) · [Regra → nó](#4-cada-regra-da-gramática-e-o-nó-que-ela-monta) · [Erros](#5-erros-léxicos-e-sintáticos) · [Situação atual](#6-situação-atual-do-with_lexer)
+**Sumário:** [Onde o parser se liga](#1-onde-o-parser-se-liga) · [O que entregar](#2-o-que-o-parser-entrega) · [A linha de cada nó](#3-a-linha-de-cada-nó) · [Regra → nó](#4-cada-regra-da-gramática-e-o-nó-que-ela-monta) · [Erros](#5-erros-léxicos-e-sintáticos) · [Como conferir](#6-como-conferir)
 
 ## 1. Onde o parser se liga
 
-Num lugar só: a função `obter_arvore` do [`origem_da_arvore.cpp`](origem_da_arvore.cpp). Hoje ela escolhe uma árvore montada à mão; com o parser, ela fica assim:
+Num lugar só: a função `obter_arvore` do [`origem_da_arvore.cpp`](origem_da_arvore.cpp), que chama o parser pelo [`with_lexer/sintatico.h`](../with_lexer/sintatico.h):
 
 ```cpp
-extern FILE* yyin;
-int yyparse();
-extern NoArvore* raiz_da_arvore;   // guardada pela ação da regra program
-
-std::string localizar_fonte(const std::string& argumento) {
-    return argumento;
-}
-
 NoArvore* obter_arvore(const std::string& caminho_do_fonte) {
-    yyin = fopen(caminho_do_fonte.c_str(), "r");
-    yyparse();
-    fclose(yyin);
-    return raiz_da_arvore;
+    FILE* arquivo = std::fopen(caminho_do_fonte.c_str(), "r");
+    if (arquivo == nullptr) return nullptr;  // o main.cpp já confere antes se o arquivo abre
+    NoArvore* raiz = analisar_sintaticamente(arquivo);
+    std::fclose(arquivo);
+    return raiz;
 }
 ```
 
-No `compilador/CMakeLists.txt`, o executável `compilador` passa a compilar também os arquivos que o Flex e o Bison geram (com `flex_target`/`bison_target`, gerando `.cpp`). O `main.cpp` não muda: ele já carrega o código-fonte para as mensagens, chama o `compilar()` e só gera o código se não houve erro em nenhuma etapa.
+`analisar_sintaticamente`, no fim do `sintatico.y`, recomeça o léxico no arquivo (`yyrestart`, linha 1), chama o `yyparse()` e devolve a raiz que a regra `program` guardou, ou `nullptr` se houve erro de sintaxe. O `main.cpp` não depende do Flex nem do Bison: ele carrega o código-fonte para as mensagens, chama o `compilar()` e só gera o código se não houve erro em nenhuma etapa.
+
+O Flex e o Bison rodam pelo CMake (`flex_target` e `bison_target` no [`with_lexer/CMakeLists.txt`](../with_lexer/CMakeLists.txt)), gerando `lexer.cpp`, `sintatico.tab.cpp` e `sintatico.tab.h` na pasta de build. Eles formam a biblioteca `sintatico_lib`, ligada ao executável `compilador`.
 
 ## 2. O que o parser entrega
 
@@ -33,20 +28,15 @@ A raiz é a lista de declarações do programa, com nós do tipo `NoArvore` defi
 
 - Os nós são criados com `novo_no_declaracao`, `novo_no_comando` e `novo_no_expressao`, que já recebem a linha.
 - As listas (declarações, parâmetros, comandos, argumentos) são encadeadas com `adicionar_irmao`.
-- O `arvore.h` usa `std::string`, então o código gerado pelo Bison precisa ser compilado como **C++**.
-- No `%union`, além de `NoArvore* no`, ficam o texto do `ID`, o valor do `NUM`, o `TipoDado` do `type_specifier` e o `Operador` do `relop`/`addop`/`mulop`.
+- O `arvore.h` usa `std::string`, então o código gerado pelo Bison é compilado como **C++**. O `arvore.h` entra pelo `%code requires`, para o `sintatico.tab.h` (incluído pelo léxico) conhecer os tipos do `%union`.
+- No `%union`, além de `NoArvore *node`, ficam o texto do `ID` (`str`), o valor do `NUM` (`num`), o `TipoDado` do `type_specifier` (`type`) e o `Operador` do `relop`/`addop`/`mulop` (`op`).
+- O léxico copia o texto do `ID` com `strdup`; a ação guarda o nome no nó e libera a cópia (`tomar_nome`).
 
 ## 3. A linha de cada nó
 
 Todo nó precisa da linha: ela aparece nas mensagens de erro (`[Semântico] linha 11: ...`, com a linha do código e o `^^^^` embaixo) e nos comentários do `.asm`.
 
-Usar o `yylineno` na hora da redução nem sempre dá a linha certa: quando a regra de uma função é reduzida, o léxico já está no `}` do fim dela. O jeito mais simples é usar as **posições do Bison**: com `%locations` no `.y` e, no `lexer.l`, `%option yylineno` e
-
-```c
-#define YY_USER_ACTION yylloc.first_line = yylloc.last_line = yylineno;
-```
-
-cada símbolo da regra ganha a sua linha em `@1`, `@2`... (por exemplo, a linha do `ID` de uma declaração é `@2.first_line`).
+Usar o `yylineno` na hora da redução nem sempre daria a linha certa: quando a regra de uma função é reduzida, o léxico já está no `}` do fim dela. Por isso o parser usa as **posições do Bison** (`%locations`). Antes de cada token, o `lexer.l` guarda no `yylloc` a linha e a coluna em que ele começa (`YY_USER_ACTION`, que chama `marcar_posicao`), e cada símbolo da regra ganha a sua posição em `@1`, `@2`... Por exemplo, a linha do `ID` de uma declaração é `@2.first_line`. A coluna serve para o `^^^^` dos erros léxicos e sintáticos.
 
 ## 4. Cada regra da gramática e o nó que ela monta
 
@@ -103,18 +93,20 @@ Os nomes das regras são os do apêndice A do Louden (os mesmos do `sintatico.y`
 | `arg_list → arg_list , expression` | `adicionar_irmao($1, $3)` |
 | `arg_list → expression` | `$1` |
 
-Exemplo de duas ações no `.y`:
+Exemplo de duas ações do `sintatico.y`:
 
 ```
-var_declaration : type_specifier ID ';'
-                    { $$ = novo_no_declaracao(TipoDeclaracao::Variavel, @2.first_line);
-                      $$->nome = $2; $$->tipo_declarado = $1; }
-                ;
-program         : declaration_list   { raiz_da_arvore = $1; }
-                ;
-```
+program:
+    declaration_list { raiz_da_arvore = $1; $$ = $1; }
+    ;
 
-Para conferir: o executável `compilador` com `--arvore` mostra a árvore anotada. Ela deve ficar igual à das árvores montadas à mão (`semantico/arvores_semantico.cpp`, `gerador/arvores_gerador.cpp`) para os mesmos `.cm`, e os alvos `testes_semantico`, `testes_gerador` e `testes_compilador` devem continuar passando.
+var_declaration:
+    type_specifier T_ID ';' {
+        $$ = novo_no_declaracao(TipoDeclaracao::Variavel, @2.first_line);
+        $$->tipo_declarado = $1;
+        $$->nome = tomar_nome($2);
+    }
+```
 
 ## 5. Erros léxicos e sintáticos
 
@@ -125,26 +117,30 @@ void reportar_erro(Etapa etapa, int linha, const std::string& mensagem,
                    const std::string& trecho = "", int coluna = 0);
 ```
 
-- **Léxico**, num caractere que não pertence ao C-:
-  `reportar_erro(Etapa::Lexica, yylineno, std::string("caractere inválido '") + yytext + "'", yytext);`
-- **Sintático**, no `yyerror`:
-  `reportar_erro(Etapa::Sintatica, yylineno, s, yytext);` (com `%define parse.error verbose`, o `s` já diz o que era esperado).
-- O `trecho` (aqui o `yytext`) é marcado com `^^^^` embaixo da linha do código. Quem souber a coluna pode passá-la em `coluna` (a partir de 1), e o marcador vai direto para ela.
-- Fica assim:
+O `trecho` é marcado com `^^^^` embaixo da linha do código, a partir da `coluna` em que o token começa (que vem do `yylloc`).
+
+**Léxico** (`lexer.l`): um caractere que não pertence ao C- (uma letra acentuada conta como um só) e um comentário que chega ao fim do arquivo sem o `*/`. O léxico avisa e continua lendo.
 
 ```
-[Sintático] linha 6: syntax error, unexpected T_ELSE, expecting ';'
-     6 |     if (v == 0) return u else return v;
+[Léxico] linha 2: caractere inválido '$'
+     2 |     int total$;
+       |              ^
+```
+
+**Sintático** (`sintatico.y`): com `%define parse.error custom`, a mensagem é montada em `yyreport_syntax_error`, em português. Ela diz o que era esperado (quando são até 4 tokens) e marca o token encontrado no lugar. Os tokens têm apelidos (`T_IF "if"`, `T_LTE "<="`...) para aparecerem na mensagem como no código.
+
+```
+[Sintático] linha 2: era esperado ';' antes de 'else'
+     2 |     if (a == 0) return 1 else return a;
        |                          ^^^^
 ```
 
-- O parser não precisa parar no primeiro erro, mas, se houve erro léxico ou sintático, o `compilar()` não roda o semântico (a árvore pode estar incompleta) e nenhum `.asm` é gerado. O resumo mostra a contagem por etapa: `2 erros encontrados (Léxico: 1, Sintático: 1).`
+Quando muita coisa caberia ali, a mensagem diz só que o token não era esperado (`'x' não era esperado aqui`), ou que `o arquivo terminou antes do fim do programa`. O parser para no primeiro erro de sintaxe.
 
-## 6. Situação atual do `with_lexer/`
+Se houve erro léxico ou sintático, o `compilar()` não roda o semântico (a árvore pode estar incompleta) e nenhum `.asm` é gerado. O resumo mostra a contagem por etapa: `2 erros encontrados (Léxico: 1, Sintático: 1).`
 
-Hoje o `sintatico.y` monta uma árvore própria (`ASTNode`, em `ast.h`/`ast.c`), escrita em C, sem a linha nos nós e com o operador guardado como o código do token, e é compilado à mão com `gcc`. Para ligar ao compilador há dois caminhos:
+## 6. Como conferir
 
-1. **Montar o `NoArvore` direto nas ações** (seções 2 a 4), compilando o `.y` como C++. É o caminho mais curto: o `ASTNode` deixa de ser necessário.
-2. **Manter o `ASTNode` e converter** para `NoArvore` depois do `yyparse()`, numa função do lado do compilador. Mesmo assim, o `ASTNode` precisaria ganhar a linha, e os códigos de token dos operadores teriam de ser traduzidos para o `Operador`.
-
-A escolha é de quem está fazendo o parser; nos dois casos, a ligação continua sendo só a `obter_arvore`.
+- O alvo **`testes_sintatico`** (`with_lexer/testes.cpp`) passa cada `.cm` de `semantico/testes/` e `gerador/testes/` pelo parser e compara a árvore, nó a nó e com as linhas, com a árvore montada à mão para o mesmo programa (`semantico/arvores_semantico.cpp` e `gerador/arvores_gerador.cpp`). Na primeira diferença, mostra os dois nós.
+- O alvo **`testes_compilador`** roda o compilador inteiro nesses programas e em programas com erros léxicos e sintáticos (entre eles, o `common_files/input.txt`).
+- O executável `compilador` com `--arvore` mostra a árvore que o parser montou, já anotada pelo semântico.

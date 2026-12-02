@@ -4,3 +4,6 @@ com o win_flex e o win_bison que o CMakeLists.txt da raiz baixa. Os arquivos ger
 
 - alvo with_lexer: lista os tokens do common_files/input.txt (entrega 1)
 - biblioteca sintatico_lib: o léxico e o sintático, usados pelo compilador completo
+- alvo testes_sintatico: compara a árvore do parser com as árvores montadas à mão
+
+Como o parser monta a árvore e reporta os erros: compilador/INTEGRACAO_PARSER.md
