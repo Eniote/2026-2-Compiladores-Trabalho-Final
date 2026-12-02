@@ -9,10 +9,9 @@
 
 #include "arvore.h"
 
-// Tabela de símbolos (Louden 6.3): pilha de escopos, cada um com a sua hash.
-// Declarar insere no topo; buscar vai do topo ao global, então o nome mais interno esconde os de fora.
-// Hash de 211 baldes com encadeamento separado, como no symtab.c do TINY.
-// Escopos fechados saem da pilha mas não são apagados, pois a árvore anotada aponta para os símbolos.
+// Tabela de símbolos (Louden 6.3): pilha de escopos, cada um com uma hash de 211 baldes (como no TINY).
+// A busca vai do topo ao global, então o nome mais interno esconde os de fora.
+// Escopos fechados saem da pilha mas ficam guardados, porque a árvore anotada aponta para eles.
 
 constexpr int TAMANHO_HASH = 211;
 

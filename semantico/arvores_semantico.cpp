@@ -181,7 +181,7 @@ NoArvore* arvore_main_assinatura() {
 } // namespace
 
 const std::vector<ArvoreMontada>& arvores_do_semantico() {
-    // Os programas que também são exemplos do executável semantico reaproveitam a árvore de exemplos.cpp.
+    // Os que também são exemplos reaproveitam a árvore de exemplos.cpp.
     static const std::vector<ArvoreMontada> arvores = {
         {"validos/gcd.cm", buscar_exemplo("gcd")->montar_arvore},
         {"validos/ordenacao.cm", buscar_exemplo("ordenacao")->montar_arvore},

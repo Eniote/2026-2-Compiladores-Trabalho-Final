@@ -302,7 +302,7 @@ NoArvore* obter_arvore(const std::string& caminho_do_fonte);
 ```
 
 - **Hoje:** `obter_arvore` usa uma das árvores montadas à mão para os programas de `semantico/testes/` e `gerador/testes/` (`arvores_semantico.cpp` e `arvores_gerador.cpp`), escolhida pelo nome do arquivo: `gcd.cm` usa a árvore de `validos/gcd.cm`. Como atalho, `localizar_fonte` aceita só o nome (`compilador gcd`). O compilador avisa que a árvore é a montada à mão, porque editar o `.cm` não muda essa árvore.
-- **Com o parser pronto:** `obter_arvore` passa a abrir o arquivo e chamar o `yyparse()`, devolvendo a raiz que ele montou, e `localizar_fonte` devolve o próprio argumento. O `main.cpp` não muda.
+- **Com o parser ligado:** `obter_arvore` passa a abrir o arquivo e chamar o `yyparse()`, devolvendo a raiz que ele montou, e `localizar_fonte` devolve o próprio argumento. O `main.cpp` não muda.
 
 ```cpp
 NoArvore* obter_arvore(const std::string& caminho_do_fonte) {

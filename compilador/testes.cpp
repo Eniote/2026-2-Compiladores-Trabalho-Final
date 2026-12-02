@@ -1,5 +1,4 @@
-// Testes de ponta a ponta: rodam o executável compilador em cada programa, como um usuário rodaria,
-// e conferem o código de saída, os erros de cada etapa e, nos programas válidos, a saída no MARS.
+// Testes de ponta a ponta: rodam o compilador em cada programa e conferem o código de saída e a saída.
 // Uso: testes_compilador [--saidas]
 
 #include <cstdlib>

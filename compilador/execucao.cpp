@@ -9,10 +9,7 @@
 
 namespace {
 
-// O programa MIPS escreve os erros em tempo de execução assim (gerar_rotinas_de_erro, no gerador_mips.cpp):
-//   Erro na linha 4: tentativa de dividir por zero
-//   Erro na linha 5: acesso a v[4], fora dos limites do vetor (de 0 a 3)
-// O .asm continua escrevendo essa frase, para ser legível também quando roda direto no MARS.
+// Como o programa MIPS escreve um erro (gerador_mips.cpp): "Erro na linha 4: tentativa de dividir por zero".
 const std::string INICIO_DO_ERRO = "Erro na linha ";
 
 // O que marcar na linha do C-: o "/" da divisão, ou o nome do vetor com o "[".
@@ -27,7 +24,7 @@ std::string trecho_do_erro(const std::string& mensagem) {
     return "";
 }
 
-// Se a linha é uma mensagem de erro do programa, reporta pelo erros.h, com a linha do C-, e devolve true.
+// Se a linha é um erro do programa, reporta pelo erros.h (com a linha do C-) e devolve true.
 bool reportar_se_for_erro(const std::string& linha) {
     if (!linha.starts_with(INICIO_DO_ERRO)) return false;
     const size_t dois_pontos = linha.find(": ", INICIO_DO_ERRO.size());
@@ -53,7 +50,7 @@ bool executar_programa(const std::string& caminho_asm, const std::string& arquiv
     }
 
     const int codigo = executar_no_mars_linha_a_linha(caminho_asm, arquivo_de_entrada, [](const std::string& linha) {
-        // O output() nunca escreve linha vazia; a que aparece é a que o MARS acrescenta ao terminar.
+        // Pula a linha vazia que o MARS acrescenta ao terminar (o output() nunca escreve uma).
         if (linha.empty() || reportar_se_for_erro(linha)) return;
         std::cout << linha << std::endl;  // std::endl: cada linha aparece assim que o programa a escreve
     });

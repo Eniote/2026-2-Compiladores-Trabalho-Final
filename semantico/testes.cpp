@@ -1,5 +1,4 @@
 // Testes do semântico: cada caso tem um .cm, a árvore montada à mão e os erros esperados (linha + trecho).
-// Alguns casos também conferem a árvore anotada (escopo de cada uso e posições de memória).
 // Uso: testes_semantico [--mensagens]
 
 #include <functional>

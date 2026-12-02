@@ -1,5 +1,4 @@
-// Testes do gerador: cada caso gera o .asm de um programa (árvore montada à mão) e roda no MARS
-// com entradas fixas, comparando a saída e o código de saída com os esperados.
+// Testes do gerador: gera o .asm de cada programa e compara a saída no MARS com a esperada.
 // Uso: testes_gerador [--saidas]
 
 #include <algorithm>
@@ -36,7 +35,7 @@ struct Execucao {
 
 struct CasoDeTeste {
     std::string nome;
-    std::string arquivo;          // .cm em gerador/testes (árvore em arvores_gerador.cpp), ou um exemplo do semântico
+    std::string arquivo;          // .cm de gerador/testes ou nome de um exemplo do semântico
     std::vector<Execucao> execucoes;
 };
 

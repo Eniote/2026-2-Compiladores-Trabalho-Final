@@ -34,7 +34,7 @@ programa .cm → léxico → sintático → semântico ──► árvore anotada
                                          gerar_codigo(raiz, caminho)  ──►  programa.asm  ──►  MARS
 ```
 
-O gerador só precisa da raiz: as etiquetas do semântico (`no->simbolo`) dizem onde cada variável está e quantos bytes de locais cada função usa. Por isso nem o `arvore.h` nem o `Simbolo` precisaram mudar. Esse fluxo completo, `compilar()` → `gerar_codigo()` → MARS, está no executável [`compilador`](../compilador/README.md); quando o parser estiver pronto, ele só passa a começar pelo `yyparse()`.
+O gerador só precisa da raiz: as etiquetas do semântico (`no->simbolo`) dizem onde cada variável está e quantos bytes de locais cada função usa. Por isso nem o `arvore.h` nem o `Simbolo` precisaram mudar. Esse fluxo completo, `compilar()` → `gerar_codigo()` → MARS, está no executável [`compilador`](../compilador/README.md); quando o parser estiver ligado, ele só passa a começar pelo `yyparse()`.
 
 ---
 

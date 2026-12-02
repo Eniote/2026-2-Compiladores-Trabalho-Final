@@ -1,6 +1,5 @@
-// Executável gerador: compila os programas de exemplo e grava o assembly MIPS em gerador/saidas/.
+// Executável gerador: grava o .asm dos exemplos em gerador/saidas/ (o compilador completo é o compilador).
 //   gerador [--tabela] [--arvore] [--asm] [--executar] [--listar] [exemplos...]
-// Com o parser pronto: yyparse(); compilar(raiz, tabela, opcoes, std::cout); gerar_codigo(raiz, caminho);
 
 #include <filesystem>
 #include <fstream>

@@ -17,8 +17,7 @@ bool mars_disponivel();
 int executar_no_mars(const std::string& caminho_asm, const std::string& arquivo_entrada = "",
                      const std::string& arquivo_saida = "");
 
-// Como executar_no_mars, mas entrega cada linha que o programa escreve (sem o \n) a ao_ler_linha,
-// assim que ela sai. O compilador usa para reconhecer as mensagens de erro em tempo de execução.
+// Como executar_no_mars, mas passa cada linha da saída (sem o \n) para ao_ler_linha assim que ela sai.
 int executar_no_mars_linha_a_linha(const std::string& caminho_asm, const std::string& arquivo_entrada,
                                    const std::function<void(const std::string&)>& ao_ler_linha);
 

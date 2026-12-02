@@ -35,7 +35,7 @@ const std::string COR_DA_ETAPA = "\033[1;31m";  // vermelho, negrito
 const std::string NEGRITO = "\033[1m";
 const std::string SEM_COR = "\033[0m";
 
-// No Windows o console só interpreta as cores depois de ativado; nos outros sistemas já vem ativado.
+// O console do Windows só aceita as cores depois de ativado.
 bool ativar_cores_no_console() {
 #ifdef _WIN32
     HANDLE console = GetStdHandle(STD_ERROR_HANDLE);
@@ -100,7 +100,7 @@ bool eh_letra_de_nome(char c) {
     return std::isalnum(static_cast<unsigned char>(c)) || c == '_';
 }
 
-// Posição do trecho na linha (npos se não achar). Um nome só casa como palavra inteira: "x" não casa dentro de "max".
+// Posição do trecho na linha (npos se não achar); um nome só casa inteiro (x não casa em max).
 size_t procurar_trecho(const std::string& linha, const std::string& trecho) {
     for (size_t inicio = linha.find(trecho); inicio != std::string::npos; inicio = linha.find(trecho, inicio + 1)) {
         const size_t fim = inicio + trecho.size();
@@ -207,7 +207,7 @@ void definir_saida_de_erros(std::ostream& saida) {
 
 void definir_cores(ModoDeCores modo) {
     modo_de_cores = modo;
-    // Forçando as cores, o console do Windows ainda precisa ser ativado (fora dele, como no CLion, não faz nada).
+    // O console do Windows precisa ser ativado (fora dele, como no CLion, não faz nada).
     if (modo == ModoDeCores::Sempre) ativar_cores_no_console();
 }
 

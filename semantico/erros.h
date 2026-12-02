@@ -5,18 +5,13 @@
 #include <string>
 #include <vector>
 
-// Módulo de erros único para todas as etapas, para as mensagens terem o mesmo formato:
+// Módulo de erros de todas as etapas: mostra, guarda e resume no fim (a análise não para no erro).
 //   [Semântico] linha 11: a variável 'y' não foi declarada
 //       11 |     x = input(); y = input();
 //          |                  ^
-// Os erros não param a análise: são mostrados, guardados e resumidos no fim.
-//
-// O léxico e o sintático usam do mesmo jeito (detalhes em compilador/INTEGRACAO_PARSER.md):
-//   reportar_erro(Etapa::Lexica, yylineno, "caractere inválido '@'", yytext);
-//   reportar_erro(Etapa::Sintatica, yylineno, s, yytext);   // no yyerror(s)
-// Com erro léxico ou sintático, o compilar() não roda o semântico (a árvore pode estar incompleta).
+// No léxico e no sintático: reportar_erro(Etapa::Sintatica, yylineno, s, yytext) (ver INTEGRACAO_PARSER.md).
 
-// Execucao: erros do programa já compilado, rodando no MARS (divisão por zero, índice fora do vetor).
+// Execucao: erros do programa rodando no MARS.
 enum class Etapa { Lexica, Sintatica, Semantica, GeracaoCodigo, Execucao };
 
 struct Erro {
@@ -25,9 +20,7 @@ struct Erro {
     std::string mensagem;
 };
 
-// Registra um erro e mostra a mensagem na saída de erros.
-// trecho: o pedaço da linha a marcar com ^^^^ (ex.: o nome não declarado); é procurado na linha.
-// coluna: quem sabe a coluna (o léxico e o sintático) pode passá-la (a partir de 1) em vez de procurar.
+// Registra e mostra um erro. O ^^^^ vai sob o trecho (procurado na linha) ou na coluna, se passada (a partir de 1).
 void reportar_erro(Etapa etapa, int linha, const std::string& mensagem,
                    const std::string& trecho = "", int coluna = 0);
 
@@ -35,14 +28,13 @@ void reportar_erro(Etapa etapa, int linha, const std::string& mensagem,
 bool carregar_codigo_fonte(const std::string& caminho);
 void definir_codigo_fonte(const std::string& texto);
 
-// Texto de uma linha do código-fonte, sem o recuo ("" se não foi carregado). O gerador usa nos comentários do .asm.
+// Linha do código-fonte sem o recuo ("" se não carregado); o gerador usa nos comentários do .asm.
 std::string linha_do_codigo_fonte(int linha);
 
 // Padrão: std::cerr. Os testes trocam a saída para conferir as mensagens.
 void definir_saida_de_erros(std::ostream& saida);
 
-// Cores nas mensagens (etapa e ^^^^ em vermelho). Automatico, o padrão, usa cores só quando os erros vão
-// para um terminal e a variável de ambiente NO_COLOR não está definida.
+// Cores (etapa e ^^^^ em vermelho). Automatico: só num terminal e sem a variável NO_COLOR.
 enum class ModoDeCores { Automatico, Sempre, Nunca };
 void definir_cores(ModoDeCores modo);
 

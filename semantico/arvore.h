@@ -4,8 +4,7 @@
 #include <ostream>
 #include <string>
 
-// Contrato da árvore sintática do C-: o parser monta neste formato e entrega a raiz ao semântico.
-// Como o TreeNode do TINY: até 3 filhos, e as listas são encadeadas pelo campo irmao.
+// Contrato da árvore (o parser monta, o semântico recebe), como o TreeNode do TINY: até 3 filhos, listas pelo irmao.
 //
 //   Declaração  Variavel        int x;        nome, tipo_declarado
 //               Vetor           int a[10];    nome, tipo_declarado, valor = 10

@@ -9,8 +9,7 @@
 
 namespace {
 
-// trecho: o que marcar com ^^^^ na linha do erro (normalmente o nome envolvido).
-// Em vetores e chamadas vai junto o "[" ou o "(", para não marcar o mesmo nome usado antes na linha (x = x[1]).
+// trecho: o que marcar com ^^^^; em vetores e chamadas vai junto o "[" ou o "(" (em x = x[1], marca o x[).
 void erro_semantico(int linha, const std::string& mensagem, const std::string& trecho = "") {
     reportar_erro(Etapa::Semantica, linha, mensagem, trecho);
 }
@@ -109,7 +108,7 @@ private:
         simbolo.armazenamento = armazenamento;
 
         if (no->tipo_declarado == TipoDado::Void) {
-            // Mesmo com erro o nome entra na tabela (tipo Erro), para os usos não gerarem "não declarada".
+            // O nome entra mesmo com erro (tipo Erro), para os usos não virarem "não declarada".
             erro_semantico(no->linha, std::format(
                 "a variável '{}' não pode ser do tipo void; variáveis e vetores do C- são sempre int",
                 no->nome), no->nome);
@@ -248,7 +247,7 @@ private:
 
     // ---- Comandos ----
 
-    // Bloco { }. O corpo da função usa o escopo dela (abrir_escopo = false); blocos internos abrem o seu.
+    // Bloco { }: o corpo da função usa o escopo dela; blocos internos abrem um novo.
     void analisar_composto(NoArvore* no, bool abrir_escopo) {
         if (abrir_escopo) {
             tabela.entrar_escopo(std::format("{} > bloco da linha {}", tabela.nome_do_escopo_atual(), no->linha));
@@ -453,8 +452,7 @@ private:
         return TipoDado::Inteiro;
     }
 
-    // Exige int; o tipo Erro passa em silêncio porque o problema já foi avisado.
-    // Nos argumentos o trecho marcado é o nome da função: o argumento pode repetir um nome que já apareceu na linha.
+    // Exige int (o tipo Erro passa: já foi avisado). Nos argumentos, o trecho marcado é o nome da função.
     void exigir_inteiro(TipoDado tipo, const NoArvore* expressao, const std::string& o_que,
                         const std::string& trecho = "") {
         if (tipo == TipoDado::Inteiro || tipo == TipoDado::Erro) return;

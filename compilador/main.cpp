@@ -1,9 +1,6 @@
-// Executável compilador: o compilador completo do C-, do .cm ao assembly MIPS (como o main.c do TINY).
-//   compilador <programa.cm> [-o saida.asm] [--fonte] [--arvore] [--tabela] [--asm] [--executar] [--entrada arquivo]
-//              [--cores | --sem-cores]
-// Fluxo: obter a árvore (origem_da_arvore.h) -> semântico (compilar) -> geração de código (gerar_codigo)
-//        -> com --executar, o .asm roda no MARS (execucao.h).
-// Código de saída: 0 = compilou, 1 = houve erro no programa, 2 = uso incorreto (opção ou arquivo).
+// Executável compilador: do .cm ao assembly MIPS, como o main.c do TINY (opções em mostrar_uso).
+// Fluxo: obter_arvore -> compilar (semântico) -> gerar_codigo -> MARS (com --executar).
+// Código de saída: 0 = compilou, 1 = erro no programa, 2 = uso incorreto.
 
 #include <filesystem>
 #include <fstream>

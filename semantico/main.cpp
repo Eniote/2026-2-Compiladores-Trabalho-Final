@@ -1,6 +1,5 @@
-// Executável semantico: roda o semântico nos programas de exemplo.
+// Executável semantico: roda o semântico nos exemplos (o compilador completo é o compilador).
 //   semantico [--tabela] [--arvore] [--fonte] [--listar] [exemplos...]
-// Com o parser pronto: carregar_codigo_fonte(caminho); yyparse(); compilar(raiz, tabela, opcoes, std::cout);
 
 #include <iostream>
 #include <sstream>
