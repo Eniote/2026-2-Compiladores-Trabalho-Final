@@ -25,6 +25,7 @@ Implementação de um compilador para uma linguagem simplicicada
 - with_lexer ⇾ a segunda parte do projeto onde implementamos o resto da BNF o input e output desse subprojeto deve ficar na root para que possa ser usado pelas etapas seguintes
 - semantico ⇾ a terceira parte do projeto: o analisador semântico do C- e o módulo de tratamento de erros. Os detalhes estão no README.md da pasta
 - gerador ⇾ a geração de código MIPS (última etapa do compilador) e o simulador MARS, em gerador/ferramentas. Os detalhes estão no README.md da pasta
+- compilador ⇾ o compilador completo: o executável que liga as etapas (árvore → semântico → MIPS → execução no MARS) e a interface de erros. Tem também o guia para ligar o parser (INTEGRACAO_PARSER.md). Os detalhes estão no README.md da pasta
 
 ## Como configurar e executar o projeto
 
@@ -39,6 +40,11 @@ Implementação de um compilador para uma linguagem simplicicada
 - edite o arquivo de input localizado em common_files 
 - escolha a build do CMake que queseja executar
 - pessa para compilar e executar
+
+#### Para rodar o compilador (entrega 3)
+- escolha o alvo `compilador` e passe o programa e as opções em *Run → Edit Configurations → Program arguments*, por exemplo `gcd --executar` ou `gcd --tabela --arvore`
+- para rodar os testes, escolha os alvos `testes_semantico`, `testes_gerador` e `testes_compilador`
+- as opções e os exemplos estão no compilador/README.md
 
 
 ### Dependencias Externas
@@ -84,7 +90,7 @@ Na parte 3 (compilador completo), os casos de teste de ponta a ponta foram gerad
 **Os testes foram revisados pelos integrantes do grupo antes de entrarem no repositório.**
 
 ### Documentação das entregas 1, 2 e 3
-A documentação das três entregas (1: analisador léxico, 2: analisador sintático, 3: analisador semântico) foi gerada integralmente com IA. Isso inclui, por exemplo, o `parser_ll1/README.md`, o `semantico/README.md` e o `gerador/README.md`.
+A documentação das três entregas (1: analisador léxico, 2: analisador sintático, 3: analisador semântico) foi gerada integralmente com IA. Isso inclui, por exemplo, o `parser_ll1/README.md`, o `semantico/README.md`, o `gerador/README.md`, o `compilador/README.md` e o `compilador/INTEGRACAO_PARSER.md`.
 
 **Toda a documentação foi revisada pelos integrantes do grupo antes de entrar no repositório.**
 
