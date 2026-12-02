@@ -39,7 +39,7 @@ Fora desta pasta, o compilador só acrescentou ao que já existia: o trecho marc
 
 ## Como executar
 
-No CLion, recarregue o CMake e escolha o alvo **`compilador`**. Os argumentos vão em *Run → Edit Configurations → Program arguments*.
+No CLion, recarregue o CMake e escolha o alvo **`compilador`**. Os argumentos vão em *Run → Edit Configurations → Program arguments*. No Linux, a compilação e a execução são pelo terminal ([instruções no README da raiz](../README.md#no-linux-pelo-terminal)); as opções são as mesmas.
 
 ```
 compilador <programa.cm> [opções]

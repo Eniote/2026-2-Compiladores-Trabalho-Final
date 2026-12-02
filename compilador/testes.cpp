@@ -12,6 +12,10 @@
 
 #include "mars.h"
 
+#ifndef _WIN32
+#include <sys/wait.h>  // WIFEXITED, WEXITSTATUS
+#endif
+
 #ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
 #ifndef NOMINMAX

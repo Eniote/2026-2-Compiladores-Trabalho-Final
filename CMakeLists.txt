@@ -3,19 +3,23 @@ project(FlexWorkspace)
 
 set(CMAKE_CXX_STANDARD 26)
 
-# Retrieve dependencies once for the entire workspace
-include(FetchContent)
-FetchContent_Declare(
-        win_flex_bison
-        URL https://github.com/lexxmark/winflexbison/releases/download/v2.5.25/win_flex_bison-2.5.25.zip
-)
-FetchContent_MakeAvailable(win_flex_bison)
+if(WIN32)
+    # Retrieve dependencies once for the entire workspace
+    include(FetchContent)
+    FetchContent_Declare(
+            win_flex_bison
+            URL https://github.com/lexxmark/winflexbison/releases/download/v2.5.25/win_flex_bison-2.5.25.zip
+    )
+    FetchContent_MakeAvailable(win_flex_bison)
 
-# Assign the executable path. Subdirectories will inherit this variable.
-set(FLEX_EXECUTABLE "${win_flex_bison_SOURCE_DIR}/win_flex.exe")
+    # Assign the executable path. Subdirectories will inherit this variable.
+    set(FLEX_EXECUTABLE "${win_flex_bison_SOURCE_DIR}/win_flex.exe")
+    set(BISON_EXECUTABLE "${win_flex_bison_SOURCE_DIR}/win_bison.exe")
+endif()
+# Fora do Windows, o flex e o bison instalados no sistema (ex.: apt install flex bison).
+# O sintatico.y precisa do bison 3.6 ou mais novo (%define parse.error custom).
 find_package(FLEX REQUIRED)
-set(BISON_EXECUTABLE "${win_flex_bison_SOURCE_DIR}/win_bison.exe")
-find_package(BISON REQUIRED)
+find_package(BISON 3.6 REQUIRED)
 
 # Initialize the shared library first
 add_subdirectory(common_lib)

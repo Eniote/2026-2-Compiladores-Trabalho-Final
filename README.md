@@ -46,9 +46,39 @@ Implementação de um compilador para uma linguagem simplicicada
 - para rodar os testes, escolha os alvos `testes_sintatico`, `testes_semantico`, `testes_gerador` e `testes_compilador`
 - as opções e os exemplos estão no compilador/README.md
 
+### No Linux, pelo terminal
+
+#### Para configurar
+1. instale as ferramentas. No Ubuntu 24.04 (ou mais novo):
+   ```
+   sudo apt install g++ cmake flex bison default-jre
+   ```
+   - o g++ precisa ser da versão 13 ou mais nova (por causa do `std::format`) e o bison, da 3.6 ou mais nova
+   - o Java (`default-jre`) só é necessário para executar o código MIPS no MARS
+2. na raiz do repositório, gere e compile o projeto na pasta `build`:
+   ```
+   cmake -S . -B build
+   cmake --build build
+   ```
+
+#### Para rodar o compilador (entrega 3)
+- ainda na raiz do repositório, passe o programa e as opções, por exemplo:
+  ```
+  build/compilador/compilador semantico/testes/validos/gcd.cm -o build/gcd.asm --executar
+  build/compilador/compilador common_files/input.txt
+  ```
+- os testes:
+  ```
+  build/with_lexer/testes_sintatico
+  build/semantico/testes_semantico
+  build/gerador/testes_gerador
+  build/compilador/testes_compilador
+  ```
+- as opções e os exemplos estão no compilador/README.md
+
 
 ### Dependencias Externas
-- [winflexbison](https://github.com/lexxmark/winflexbison/releases/tag/v2.5.25) ⇾ o flex e o bison (o cmakefile esta configurado para adiciona-los altomaticamente)
+- [winflexbison](https://github.com/lexxmark/winflexbison/releases/tag/v2.5.25) ⇾ o flex e o bison no Windows (o cmakefile esta configurado para adiciona-los altomaticamente). No Linux, o flex e o bison são os instalados no sistema
 - [Java](https://adoptium.net/) (8 ou mais novo) ⇾ para rodar o simulador MARS, que já está no repositório em gerador/ferramentas (só é necessário para executar o código MIPS gerado)
 - [graphviz](https://graphviz.org/download/) ⇾ para criar imagens dos diagramas apartir de um arquivo .dot (não é necessaio para rodar o codigo)
 

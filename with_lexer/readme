@@ -1,6 +1,7 @@
-O léxico (lexer.l) e o sintático (sintatico.y) são gerados e compilados pelo CMake,
-com o win_flex e o win_bison que o CMakeLists.txt da raiz baixa. Os arquivos gerados
-(lexer.cpp, sintatico.tab.cpp e sintatico.tab.h) ficam na pasta de build.
+O léxico (lexer.l) e o sintático (sintatico.y) são gerados e compilados pelo CMake:
+no Windows, com o win_flex e o win_bison que o CMakeLists.txt da raiz baixa; no Linux,
+com o flex e o bison instalados no sistema. Os arquivos gerados (lexer.cpp,
+sintatico.tab.cpp e sintatico.tab.h) ficam na pasta de build.
 
 - alvo with_lexer: lista os tokens do common_files/input.txt (entrega 1)
 - biblioteca sintatico_lib: o léxico e o sintático, usados pelo compilador completo
