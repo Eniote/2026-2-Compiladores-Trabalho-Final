@@ -151,6 +151,7 @@ std::string nome_da_etapa(Etapa etapa) {
         case Etapa::Sintatica:     return "Sintático";
         case Etapa::Semantica:     return "Semântico";
         case Etapa::GeracaoCodigo: return "Geração de código";
+        case Etapa::Execucao:      return "Execução";
     }
     return "?";
 }
@@ -239,7 +240,7 @@ void imprimir_resumo_de_erros(std::ostream& saida) {
 
     // Exemplo: "3 erros encontrados (Léxico: 1, Semântico: 2)."
     saida << contar(quantidade_de_erros(), "erro encontrado", "erros encontrados") << " (";
-    const Etapa etapas[] = {Etapa::Lexica, Etapa::Sintatica, Etapa::Semantica, Etapa::GeracaoCodigo};
+    const Etapa etapas[] = {Etapa::Lexica, Etapa::Sintatica, Etapa::Semantica, Etapa::GeracaoCodigo, Etapa::Execucao};
     bool primeira = true;
     for (Etapa etapa : etapas) {
         const int quantidade = quantidade_de_erros(etapa);

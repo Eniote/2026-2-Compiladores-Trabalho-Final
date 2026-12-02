@@ -11,7 +11,8 @@
 //          |                  ^
 // Os erros não param a análise: são mostrados, guardados e resumidos no fim.
 
-enum class Etapa { Lexica, Sintatica, Semantica, GeracaoCodigo };
+// Execucao: erros do programa já compilado, rodando no MARS (divisão por zero, índice fora do vetor).
+enum class Etapa { Lexica, Sintatica, Semantica, GeracaoCodigo, Execucao };
 
 struct Erro {
     Etapa etapa;
@@ -50,7 +51,7 @@ void limpar_erros();
 // Mostra quantos erros houve, separados por etapa.
 void imprimir_resumo_de_erros(std::ostream& saida);
 
-// "Léxico", "Sintático", "Semântico" ou "Geração de código".
+// "Léxico", "Sintático", "Semântico", "Geração de código" ou "Execução".
 std::string nome_da_etapa(Etapa etapa);
 
 #endif // SEMANTICO_ERROS_H

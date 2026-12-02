@@ -185,7 +185,9 @@ int compilar_programa(const OpcoesDaLinhaDeComando& opcoes) {
 
     if (opcoes.executar) {
         imprimir_titulo("Execução no MARS");
-        if (!executar_programa(saida, opcoes.arquivo_de_entrada)) return SAIDA_ERRO_NO_PROGRAMA;
+        if (!executar_programa(saida, opcoes.arquivo_de_entrada)) {
+            return terminar_com_erros("O programa terminou com erro em tempo de execução.");
+        }
     }
     return SAIDA_OK;
 }
