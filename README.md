@@ -78,6 +78,11 @@ Na parte 3 (geração de código MIPS), os casos de teste e os programas C- usad
 
 **Os testes foram revisados pelos integrantes do grupo antes de entrarem no repositório.**
 
+### Testes do compilador (compilador)
+Na parte 3 (compilador completo), os casos de teste de ponta a ponta foram gerados com IA. Isso inclui o arquivo `compilador/testes.cpp` (executável `testes_compilador`), que roda o compilador sobre os programas C- de `semantico/testes/` e `gerador/testes/`.
+
+**Os testes foram revisados pelos integrantes do grupo antes de entrarem no repositório.**
+
 ### Documentação das entregas 1, 2 e 3
 A documentação das três entregas (1: analisador léxico, 2: analisador sintático, 3: analisador semântico) foi gerada integralmente com IA. Isso inclui, por exemplo, o `parser_ll1/README.md`, o `semantico/README.md` e o `gerador/README.md`.
 
