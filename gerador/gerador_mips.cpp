@@ -49,10 +49,13 @@ public:
         gerar_rotinas_de_erro();
     }
 
+    int instrucoes_escritas() const { return quantidade_de_instrucoes; }
+
 private:
     std::ostream& saida;
     int ultima_linha_comentada = 0;
     int contador_de_rotulos = 0;
+    int quantidade_de_instrucoes = 0;
     const Simbolo* funcao_atual = nullptr;  // o return precisa saber para qual epílogo pular
 
     // O que as rotinas de erro do fim do programa precisam incluir.
@@ -64,6 +67,7 @@ private:
     // Uma instrução por linha, com o mnemônico e o comentário alinhados em colunas.
     void instrucao(const std::string& mnemonico, const std::string& operandos = "",
                    const std::string& comentario = "") {
+        quantidade_de_instrucoes++;
         std::string linha = operandos.empty() ? "        " + mnemonico
                                               : std::format("        {:<8}{}", mnemonico, operandos);
         if (!comentario.empty()) {
@@ -87,7 +91,8 @@ private:
     void gerar_cabecalho(const std::string& nome_do_programa) {
         saida << "# Programa C- \"" << nome_do_programa << "\" compilado para MIPS.\n";
         saida << "# Para executar, na raiz do repositório:\n";
-        saida << "#   java -jar gerador/ferramentas/Mars4_5.jar nc gerador/saidas/" << nome_do_programa << ".asm\n\n";
+        // O .asm pode estar em gerador/saidas ou onde o compilador o gravou; por isso o caminho é genérico.
+        saida << "#   java -jar gerador/ferramentas/Mars4_5.jar nc caminho/para/" << nome_do_programa << ".asm\n\n";
     }
 
     // As globais ficam no .data, cada uma com o seu rótulo, começando com zero.
@@ -479,7 +484,7 @@ private:
 
 } // namespace
 
-bool gerar_codigo(const NoArvore* raiz, const std::string& caminho_saida) {
+bool gerar_codigo(const NoArvore* raiz, const std::string& caminho_saida, int* quantidade_de_instrucoes) {
     std::ofstream arquivo(caminho_saida);
     if (!arquivo) {
         reportar_erro(Etapa::GeracaoCodigo, 0,
@@ -489,5 +494,6 @@ bool gerar_codigo(const NoArvore* raiz, const std::string& caminho_saida) {
 
     GeradorMips gerador(arquivo);
     gerador.gerar_programa(raiz, std::filesystem::path(caminho_saida).stem().string());
+    if (quantidade_de_instrucoes != nullptr) *quantidade_de_instrucoes = gerador.instrucoes_escritas();
     return true;
 }

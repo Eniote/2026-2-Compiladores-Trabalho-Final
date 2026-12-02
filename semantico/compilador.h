@@ -12,6 +12,7 @@
 struct OpcoesDoCompilador {
     bool mostrar_tabela = false;  // imprime a tabela de símbolos
     bool mostrar_arvore = false;  // imprime a árvore com os tipos e os símbolos anotados
+    bool mostrar_relatorio = true;  // títulos e resultado; o executável compilador mostra o seu próprio resumo
 };
 
 // Roda o semântico e mostra o relatório; devolve true se pode seguir para a geração de código.
