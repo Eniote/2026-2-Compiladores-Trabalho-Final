@@ -34,7 +34,7 @@ programa .cm → léxico → sintático → semântico ──► árvore anotada
                                          gerar_codigo(raiz, caminho)  ──►  programa.asm  ──►  MARS
 ```
 
-O gerador só precisa da raiz: as etiquetas do semântico (`no->simbolo`) dizem onde cada variável está e quantos bytes de locais cada função usa. Por isso nem o `arvore.h` nem o `Simbolo` precisaram mudar. Quando o parser estiver pronto, o fluxo do compilador completo será `yyparse()` → `compilar()` → `gerar_codigo()`.
+O gerador só precisa da raiz: as etiquetas do semântico (`no->simbolo`) dizem onde cada variável está e quantos bytes de locais cada função usa. Por isso nem o `arvore.h` nem o `Simbolo` precisaram mudar. Esse fluxo completo, `compilar()` → `gerar_codigo()` → MARS, está no executável [`compilador`](../compilador/README.md); quando o parser estiver pronto, ele só passa a começar pelo `yyparse()`.
 
 ---
 
@@ -43,7 +43,7 @@ O gerador só precisa da raiz: as etiquetas do semântico (`no->simbolo`) dizem 
 | Arquivo | Conteúdo |
 |---|---|
 | `gerador_mips.h` / `gerador_mips.cpp` | `gerar_codigo()`: percorre a árvore anotada e escreve o assembly. |
-| `mars.h` / `mars.cpp` | Executa um `.asm` no MARS pela linha de comando (usado pelo `--executar` e pelos testes). |
+| `mars.h` / `mars.cpp` | Executa um `.asm` no MARS pela linha de comando (usado pelo `--executar`, pelos testes e pelo `compilador`, que lê a saída linha a linha). |
 | `main.cpp` | Executável `gerador`: compila os exemplos do semântico e grava `saidas/<exemplo>.asm`. |
 | `testes.cpp`, `testes/*.cm` | Executável `testes_gerador`: gera e roda cada programa no MARS, comparando a saída. |
 | `arvores_gerador.h` / `arvores_gerador.cpp` | As árvores montadas à mão dos programas de `testes/`, usadas pelos testes e pelo compilador. |
@@ -178,6 +178,14 @@ O programa gerado testa, antes de executar:
 
 A mensagem diz a linha do C-, e o programa termina com **código de saída 1** (syscall 17), o que permite aos testes diferenciar "terminou bem" de "parou com erro".
 
+Rodando pelo `compilador --executar`, essa mensagem é reconhecida e mostrada no formato dos erros de compilação, com a etapa, a linha do código e o `^^^^`:
+
+```
+[Execução] linha 4: tentativa de dividir por zero
+     4 |     output(100 / x);
+       |                ^
+```
+
 - **Por que testar a divisão:** no MIPS, `div` por zero não para o programa, e o resultado fica indefinido.
 - **Parâmetro vetor não é conferido:** `int a[]` recebe só o endereço, sem o tamanho, então não há com o que comparar o índice.
 - **Mensagens sem acento:** o MARS grava cada caractere de um `.asciiz` como um byte e imprime byte a byte, então `ç` e `ã` saem trocados no terminal. As frases foram escolhidas para não precisar de acento.
@@ -200,6 +208,8 @@ gerador --listar                 lista os exemplos
 ```
 
 Os exemplos `gcd_sem_declaracoes` e `com_erros` param no semântico, de propósito, e não geram `.asm`.
+
+Para compilar um `.cm` qualquer (e não só os exemplos), use o executável [`compilador`](../compilador/README.md).
 
 ### No MARS (interface gráfica)
 

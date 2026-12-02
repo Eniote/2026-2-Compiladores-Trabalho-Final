@@ -209,15 +209,17 @@ Um erro não deve gerar outros erros que são só consequência dele:
 
 ## Módulo de tratamento de erros
 
-O [`erros.h`](erros.h) é o mesmo para todas as etapas (léxico, sintático, semântico e geração de código), para as mensagens terem um formato só:
+O [`erros.h`](erros.h) é o mesmo para todas as etapas (léxico, sintático, semântico, geração de código e execução), para as mensagens terem um formato só:
 
 ```
 [Semântico] linha 25: o operando esquerdo de '+' deve ser int, mas é void (a função 'mostra' não devolve valor)
     25 |     k = mostra(k) + 1;
+       |         ^^^^^^
 ```
 
-- `reportar_erro(etapa, linha, mensagem)` mostra e guarda o erro. A análise continua.
-- Se o código-fonte foi carregado (`carregar_codigo_fonte`), a linha do programa aparece embaixo da mensagem.
+- `reportar_erro(etapa, linha, mensagem, trecho)` mostra e guarda o erro. A análise continua.
+- Se o código-fonte foi carregado (`carregar_codigo_fonte`), a linha do programa aparece embaixo da mensagem, com `^^^^` sob o `trecho` (o nome envolvido no erro, procurado na linha como palavra inteira). Quem souber a coluna, como o léxico e o sintático, pode passá-la no lugar do trecho.
+- Num terminal, a etapa e o `^^^^` saem em vermelho (`definir_cores` liga, desliga ou deixa automático).
 - `imprimir_resumo_de_erros` mostra o total por etapa, por exemplo `12 erros encontrados (Semântico: 12).`
 - O `compilar()` só deixa seguir para a geração de código se não houve erro em nenhuma etapa. Se o léxico ou o sintático falharam, o semântico nem roda (a árvore pode estar incompleta).
 
@@ -240,6 +242,8 @@ semantico --listar                 lista os exemplos
 Exemplos disponíveis: `gcd` e `ordenacao` (os dois programas do apêndice A, sem erros), `gcd_sem_declaracoes` (o `common_files/input.txt`) e `com_erros` (um erro de cada tipo).
 
 - **`testes_semantico`**: roda os 14 casos de teste (`--mensagens` mostra as mensagens de cada um).
+
+O compilador completo, que roda o semântico e depois gera e executa o código MIPS para um `.cm`, é o executável [`compilador`](../compilador/README.md).
 
 Sobre o `common_files/input.txt`: a linha `return(v, u-u/v*v);` é **erro sintático** (no livro é `return gcd(v, u-u/v*v);`), então ele nunca chegaria ao semântico. No exemplo `gcd_sem_declaracoes` essa linha foi corrigida, e sobram os erros semânticos: `x` e `y` são usados no `main` sem serem declarados.
 
@@ -301,8 +305,10 @@ Depois de `->` está o tipo calculado; entre colchetes, a etiqueta: o escopo em 
 
 [Semântico] linha 11: a variável 'x' não foi declarada
     11 |     x = input(); y = input();
+       |     ^
 [Semântico] linha 11: a variável 'y' não foi declarada
     11 |     x = input(); y = input();
+       |                  ^
 
 == Resultado ==
 
