@@ -3,6 +3,9 @@
 #include <stdlib.h>
 #include <string.h>
 #include "sintatico.tab.h"
+
+/* Antes de cada token: guarda a linha dele no yylloc, que o sintático usa em @1, @2... */
+#define YY_USER_ACTION yylloc.first_line = yylloc.last_line = yylineno;
 %}
 
 %option noyywrap
@@ -45,3 +48,9 @@
             }
 
 %%
+
+/* Começa a ler um arquivo do início: o compilador e os testes podem ler mais de um .cm. */
+void iniciar_leitura(FILE *arquivo) {
+    yyrestart(arquivo);
+    yylineno = 1;
+}
