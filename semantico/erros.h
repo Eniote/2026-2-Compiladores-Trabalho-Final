@@ -35,6 +35,11 @@ std::string linha_do_codigo_fonte(int linha);
 // Padrão: std::cerr. Os testes trocam a saída para conferir as mensagens.
 void definir_saida_de_erros(std::ostream& saida);
 
+// Cores nas mensagens (etapa e ^^^^ em vermelho). Automatico, o padrão, usa cores só quando os erros vão
+// para um terminal e a variável de ambiente NO_COLOR não está definida.
+enum class ModoDeCores { Automatico, Sempre, Nunca };
+void definir_cores(ModoDeCores modo);
+
 int quantidade_de_erros();
 int quantidade_de_erros(Etapa etapa);
 const std::vector<Erro>& erros_registrados();

@@ -2,9 +2,25 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cstdio>
+#include <cstdlib>
 #include <fstream>
 #include <iostream>
 #include <sstream>
+
+#ifdef _WIN32
+#define WIN32_LEAN_AND_MEAN
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <io.h>
+#include <windows.h>
+#ifndef ENABLE_VIRTUAL_TERMINAL_PROCESSING
+#define ENABLE_VIRTUAL_TERMINAL_PROCESSING 0x0004
+#endif
+#else
+#include <unistd.h>
+#endif
 
 namespace {
 
@@ -12,6 +28,52 @@ namespace {
 std::vector<Erro> erros;
 std::vector<std::string> linhas_do_fonte;
 std::ostream* saida_de_erros = &std::cerr;
+ModoDeCores modo_de_cores = ModoDeCores::Automatico;
+
+// Sequências ANSI de cor; o terminal as interpreta em vez de mostrá-las.
+const std::string COR_DA_ETAPA = "\033[1;31m";  // vermelho, negrito
+const std::string NEGRITO = "\033[1m";
+const std::string SEM_COR = "\033[0m";
+
+// No Windows o console só interpreta as cores depois de ativado; nos outros sistemas já vem ativado.
+bool ativar_cores_no_console() {
+#ifdef _WIN32
+    HANDLE console = GetStdHandle(STD_ERROR_HANDLE);
+    DWORD modo = 0;
+    return GetConsoleMode(console, &modo) && SetConsoleMode(console, modo | ENABLE_VIRTUAL_TERMINAL_PROCESSING);
+#else
+    return true;
+#endif
+}
+
+bool erros_vao_para_um_terminal() {
+#ifdef _WIN32
+    return _isatty(_fileno(stderr));
+#else
+    return isatty(fileno(stderr));
+#endif
+}
+
+// Decidido uma vez só: o terminal não muda durante a execução.
+bool terminal_aceita_cores() {
+    static const bool aceita = std::getenv("NO_COLOR") == nullptr && erros_vao_para_um_terminal() &&
+                               ativar_cores_no_console();
+    return aceita;
+}
+
+bool usar_cores() {
+    switch (modo_de_cores) {
+        case ModoDeCores::Nunca:      return false;
+        case ModoDeCores::Sempre:     return true;
+        case ModoDeCores::Automatico: return saida_de_erros == &std::cerr && terminal_aceita_cores();
+    }
+    return false;
+}
+
+// O texto com a cor, se as cores estão ligadas.
+std::string colorir(const std::string& texto, const std::string& cor) {
+    return usar_cores() ? cor + texto + SEM_COR : texto;
+}
 
 std::vector<std::string> separar_linhas(std::istream& entrada) {
     std::vector<std::string> linhas;
@@ -100,9 +162,8 @@ void reportar_erro(Etapa etapa, int linha, const std::string& mensagem, const st
     std::cout.flush();
 
     std::ostream& saida = *saida_de_erros;
-    saida << "[" << nome_da_etapa(etapa) << "] ";
-    if (linha > 0) saida << "linha " << linha << ": ";
-    saida << mensagem << "\n";
+    const std::string onde = linha > 0 ? "linha " + std::to_string(linha) + ": " : "";
+    saida << colorir("[" + nome_da_etapa(etapa) + "]", COR_DA_ETAPA) << " " << colorir(onde + mensagem, NEGRITO) << "\n";
 
     // Mostra a linha do código onde está o erro e marca o trecho, como os compiladores de verdade.
     if (linha > 0 && linha <= static_cast<int>(linhas_do_fonte.size())) {
@@ -112,7 +173,11 @@ void reportar_erro(Etapa etapa, int linha, const std::string& mensagem, const st
         saida << numero << " | " << trocar_tabulacoes(codigo) << "\n";
 
         const std::string marca = marcador(codigo, trecho, coluna);
-        if (!marca.empty()) saida << std::string(numero.size(), ' ') << " | " << marca << "\n";
+        if (!marca.empty()) {
+            const size_t espacos = marca.find('^');
+            saida << std::string(numero.size(), ' ') << " | " << marca.substr(0, espacos)
+                  << colorir(marca.substr(espacos), COR_DA_ETAPA) << "\n";
+        }
     }
 }
 
@@ -137,6 +202,12 @@ std::string linha_do_codigo_fonte(int linha) {
 
 void definir_saida_de_erros(std::ostream& saida) {
     saida_de_erros = &saida;
+}
+
+void definir_cores(ModoDeCores modo) {
+    modo_de_cores = modo;
+    // Forçando as cores, o console do Windows ainda precisa ser ativado (fora dele, como no CLion, não faz nada).
+    if (modo == ModoDeCores::Sempre) ativar_cores_no_console();
 }
 
 int quantidade_de_erros() {

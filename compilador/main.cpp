@@ -1,5 +1,6 @@
 // Executável compilador: o compilador completo do C-, do .cm ao assembly MIPS (como o main.c do TINY).
 //   compilador <programa.cm> [-o saida.asm] [--fonte] [--arvore] [--tabela] [--asm] [--executar] [--entrada arquivo]
+//              [--cores | --sem-cores]
 // Fluxo: obter a árvore (origem_da_arvore.h) -> semântico (compilar) -> geração de código (gerar_codigo)
 //        -> com --executar, o .asm roda no MARS (execucao.h).
 // Código de saída: 0 = compilou, 1 = houve erro no programa, 2 = uso incorreto (opção ou arquivo).
@@ -55,7 +56,9 @@ void mostrar_uso() {
                  "  --tabela           mostra a tabela de símbolos\n"
                  "  --asm              mostra o assembly gerado\n"
                  "  --executar         roda o programa no MARS (o input() lê do teclado)\n"
-                 "  --entrada arquivo  roda o programa no MARS lendo o input() do arquivo\n";
+                 "  --entrada arquivo  roda o programa no MARS lendo o input() do arquivo\n"
+                 "  --cores            mensagens de erro sempre coloridas (ex.: no console do CLion)\n"
+                 "  --sem-cores        mensagens de erro sem cores\n";
 }
 
 void imprimir_titulo(const std::string& titulo) {
@@ -110,6 +113,10 @@ bool ler_argumentos(int argc, char* argv[], OpcoesDaLinhaDeComando& opcoes) {
             opcoes.mostrar_asm = true;
         } else if (argumento == "--executar") {
             opcoes.executar = true;
+        } else if (argumento == "--cores") {
+            definir_cores(ModoDeCores::Sempre);
+        } else if (argumento == "--sem-cores") {
+            definir_cores(ModoDeCores::Nunca);
         } else if (argumento.starts_with("-")) {
             std::cerr << "Opção desconhecida: " << argumento << "\n";
             return false;
