@@ -16,3 +16,11 @@ target_link_libraries(sintatico_lib PUBLIC semantico_lib)
 # Lista os tokens do common_files/input.txt (entrega 1).
 add_executable(with_lexer main.cpp)
 target_link_libraries(with_lexer PRIVATE sintatico_lib common_lib)
+
+# Testes: a árvore que o parser monta para os .cm de semantico/testes e gerador/testes
+# tem de ser igual à árvore montada à mão para o mesmo programa.
+add_executable(testes_sintatico testes.cpp)
+target_link_libraries(testes_sintatico PRIVATE sintatico_lib gerador_lib)
+target_compile_definitions(testes_sintatico PRIVATE
+        PASTA_TESTES_SEMANTICO="${CMAKE_SOURCE_DIR}/semantico/testes"
+        PASTA_TESTES_GERADOR="${CMAKE_SOURCE_DIR}/gerador/testes")
