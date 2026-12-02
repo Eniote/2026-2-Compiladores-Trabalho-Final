@@ -1,0 +1,2 @@
+# O jar do MARS é binário: o Git não deve converter fim de linha nem mostrar diff dele.
+*.jar binary

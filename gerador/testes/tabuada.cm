@@ -1,0 +1,19 @@
+void main(void) {
+    int i; int j; int n;
+    n = input();
+    i = 1;
+    while (i <= n) {
+        j = 1;
+        while (j <= n) {
+            output(i * j);
+            j = j + 1;
+        }
+        i = i + 1;
+    }
+    if (n > 2) output(1); else output(0);
+    if (n == 3) {
+        int k;
+        k = n * 100;
+        output(k);
+    }
+}

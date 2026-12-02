@@ -24,6 +24,7 @@ Implementação de um compilador para uma linguagem simplicicada
 - no_lexer ⇾ a primeira parte do projeto em que separamos um subconjunto da BNF para criar manualmente o AFD minimo e implementa-lo em cpp. Aque esta guardado o programa em cpp e um .md com mais detalhes
 - with_lexer ⇾ a segunda parte do projeto onde implementamos o resto da BNF o input e output desse subprojeto deve ficar na root para que possa ser usado pelas etapas seguintes
 - semantico ⇾ a terceira parte do projeto: o analisador semântico do C- e o módulo de tratamento de erros. Os detalhes estão no README.md da pasta
+- gerador ⇾ a geração de código MIPS (última etapa do compilador) e o simulador MARS, em gerador/ferramentas. Os detalhes estão no README.md da pasta
 
 ## Como configurar e executar o projeto
 
@@ -42,6 +43,7 @@ Implementação de um compilador para uma linguagem simplicicada
 
 ### Dependencias Externas
 - [winflexbison](https://github.com/lexxmark/winflexbison/releases/tag/v2.5.25) ⇾ a biblioteca do flex(o cmakefile esta configurado para adiciona-la altomaticamente)
+- [Java](https://adoptium.net/) (8 ou mais novo) ⇾ para rodar o simulador MARS, que já está no repositório em gerador/ferramentas (só é necessário para executar o código MIPS gerado)
 - [graphviz](https://graphviz.org/download/) ⇾ para criar imagens dos diagramas apartir de um arquivo .dot (não é necessaio para rodar o codigo)
 
 ## Disclamer de Uso de IA
@@ -71,8 +73,13 @@ Na parte 3 (analisador semântico), os casos de teste foram gerados com IA. Isso
 
 **Os testes foram revisados pelos integrantes do grupo antes de entrarem no repositório.**
 
+### Testes do gerador de código (gerador)
+Na parte 3 (geração de código MIPS), os casos de teste e os programas C- usados por eles foram gerados com IA. Isso inclui o arquivo `gerador/testes.cpp` (executável `testes_gerador`) e os programas C- em `gerador/testes/`.
+
+**Os testes foram revisados pelos integrantes do grupo antes de entrarem no repositório.**
+
 ### Documentação das entregas 1, 2 e 3
-A documentação das três entregas (1: analisador léxico, 2: analisador sintático, 3: analisador semântico) foi gerada integralmente com IA. Isso inclui, por exemplo, o `parser_ll1/README.md` e o `semantico/README.md`.
+A documentação das três entregas (1: analisador léxico, 2: analisador sintático, 3: analisador semântico) foi gerada integralmente com IA. Isso inclui, por exemplo, o `parser_ll1/README.md`, o `semantico/README.md` e o `gerador/README.md`.
 
 **Toda a documentação foi revisada pelos integrantes do grupo antes de entrar no repositório.**
 

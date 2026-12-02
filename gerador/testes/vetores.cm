@@ -1,0 +1,36 @@
+void dobra(int a[], int n) {
+    int i;
+    i = 0;
+    while (i < n) {
+        a[i] = a[i] * 2;
+        i = i + 1;
+    }
+}
+int soma(int a[], int n) {
+    int i; int total;
+    i = 0; total = 0;
+    while (i < n) {
+        total = total + a[i];
+        i = i + 1;
+    }
+    return total;
+}
+int g[3];
+void main(void) {
+    int v[5]; int i;
+    i = 0;
+    while (i < 5) {
+        v[i] = input();
+        i = i + 1;
+    }
+    dobra(v, 5);
+    i = 0;
+    while (i < 5) {
+        output(v[i]);
+        i = i + 1;
+    }
+    output(soma(v, 5));
+    g[0] = 7; g[1] = 8; g[2] = g[0] + g[1];
+    dobra(g, 3);
+    output(soma(g, 3));
+}

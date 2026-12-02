@@ -1,0 +1,18 @@
+void main(void) {
+    int x; int y;
+    x = input();
+    output(2 + 3 * 4);
+    output((2 + 3) * 4);
+    output(10 - 4 - 3);
+    output(20 / 3);
+    output(7 - 2 * 3 + 8 / 4);
+    output(0 - x);
+    output(3 < 5);
+    output(5 <= 4);
+    output(x > 4);
+    output(x >= 6);
+    output(2 + 3 == x);
+    output(x != 5);
+    x = y = x * 2;
+    output(x + y);
+}
