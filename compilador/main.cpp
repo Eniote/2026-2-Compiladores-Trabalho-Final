@@ -28,7 +28,7 @@ constexpr int SAIDA_ERRO_NO_PROGRAMA = 1;
 constexpr int SAIDA_USO_INCORRETO = 2;
 
 struct OpcoesDaLinhaDeComando {
-    std::string programa;            // o .cm (ou só o nome, enquanto o parser não está ligado)
+    std::string programa;            // o .cm a compilar
     std::string saida;               // o .asm; vazio = <nome do programa>.asm na pasta atual
     bool mostrar_fonte = false;      // o código-fonte com as linhas numeradas
     bool mostrar_arvore = false;     // a árvore anotada pelo semântico
@@ -141,7 +141,7 @@ int terminar_com_erros(const std::string& o_que_nao_foi_feito) {
 }
 
 int compilar_programa(const OpcoesDaLinhaDeComando& opcoes) {
-    const std::string caminho = localizar_fonte(opcoes.programa);
+    const std::string& caminho = opcoes.programa;
     // O código-fonte fica guardado para as mensagens de erro mostrarem a linha.
     if (!carregar_codigo_fonte(caminho)) {
         std::cerr << "Não foi possível abrir o arquivo " << opcoes.programa << "\n";
